@@ -1,0 +1,221 @@
+"""Regras de negócio do painel (spec §4)."""
+from __future__ import annotations
+
+import calendar
+from datetime import date, datetime
+
+import pandas as pd
+
+KPI_NOMES = {"CERVEJA": "Cerveja", "NAB": "NAB", "MKP": "MKP"}
+KPI_COLUNA = {"Cerveja": "hl_cerveja", "NAB": "hl_nab", "MKP": "rs_mkp"}
+KPI_UNIDADE = {"Cerveja": "HL", "NAB": "HL", "MKP": "R$"}
+FORA = {"CANCELADO", "REJEITADO"}
+RISCO = {"BLOQUEADO", "CANCELADO", "REJEITADO"}
+MARCAS_RED_BULL = {"red bull", "redbull"}
+
+
+# ---------------------------------------------------------------- calendário
+def calendario_padrao(ano: int, mes: int) -> list[date]:
+    """Segunda a sábado do mês (modelo inicial do calendario.xlsx)."""
+    _, ultimo = calendar.monthrange(ano, mes)
+    return [date(ano, mes, d) for d in range(1, ultimo + 1) if date(ano, mes, d).weekday() != 6]
+
+
+def ritmo(prox: date, dias: list[date]) -> float:
+    if not dias:
+        return 0.0
+    return sum(1 for d in dias if d <= prox) / len(dias)
+
+
+def dias_restantes(prox: date, dias: list[date]) -> int:
+    return sum(1 for d in dias if d > prox)
+
+
+# ---------------------------------------------------------------- itens
+def _vendas(vendas: pd.DataFrame) -> pd.DataFrame:
+    return vendas[vendas["desc_tipo_movimento"].str.upper() == "VENDA"]
+
+
+def _validas(vendas: pd.DataFrame) -> pd.DataFrame:
+    v = _vendas(vendas)
+    return v[~v["situacao_pedido"].str.upper().isin(FORA)]
+
+
+def proxima_entrega(vendas: pd.DataFrame) -> date | None:
+    v = _validas(vendas)
+    datas = v["data_entrega"].dropna()
+    return min(datas) if len(datas) else None
+
+
+def _classificar(df: pd.DataFrame, produtos: pd.DataFrame) -> pd.DataFrame:
+    m = df.merge(produtos, how="left", left_on="cod_produto", right_on="cod")
+    tipo = m["tipo_prod"].fillna("").str.strip().str.lower()
+    marca = m["nome_marca"].fillna("").str.strip().str.lower()
+    m["red_bull"] = (tipo == "nab e mkp") | marca.isin(MARCAS_RED_BULL)
+    cerveja = tipo.str.startswith("cerveja")
+    nab = (tipo == "nab") | m["red_bull"]
+    mkp = (tipo == "mkp") | m["red_bull"]
+    hl = m["volume_hectolitro"].astype(float)
+    rs = m["valor_liquido_item"].astype(float)
+    m["hl_cerveja"] = hl.where(cerveja, 0.0)
+    m["hl_nab"] = hl.where(nab, 0.0)
+    m["rs_mkp"] = rs.where(mkp, 0.0)
+    m["categoria"] = None
+    m.loc[cerveja, "categoria"] = "Cerveja"
+    m.loc[tipo == "nab", "categoria"] = "NAB"
+    m.loc[tipo == "mkp", "categoria"] = "MKP"
+    m.loc[m["red_bull"], "categoria"] = "NAB e MKP"
+    m["marca"] = m["nome_marca"].fillna("Sem cadastro")
+    return m
+
+
+def itens_do_dia(vendas: pd.DataFrame, produtos: pd.DataFrame) -> pd.DataFrame:
+    prox = proxima_entrega(vendas)
+    v = _validas(vendas)
+    v = v[v["data_entrega"] == prox] if prox else v.iloc[0:0]
+    return _classificar(v, produtos)
+
+
+# ---------------------------------------------------------------- KPIs
+def _kpi(nome: str, meta: float | None, real: float | None, dia: float, restantes: int) -> dict:
+    if meta is None:
+        return {"meta": None, "real": None, "dia": dia, "projetado": None, "pct": None,
+                "falta": None, "necessario_dia": None, "unidade": KPI_UNIDADE[nome]}
+    projetado = (real or 0.0) + dia
+    falta = max(meta - projetado, 0.0)
+    return {"meta": meta, "real": real, "dia": dia, "projetado": projetado,
+            "pct": projetado / meta if meta else None, "falta": falta,
+            "necessario_dia": falta / restantes if restantes else None,
+            "unidade": KPI_UNIDADE[nome]}
+
+
+def _resumo_dia(itens: pd.DataFrame) -> dict:
+    rs = float(itens["valor_liquido_item"].sum())
+    pedidos = int(itens["numero_pedido"].nunique())
+    return {"rs": rs, "hl": float(itens["volume_hectolitro"].sum()), "pedidos": pedidos,
+            "clientes": int(itens["cod_cliente"].nunique()), "ticket": rs / pedidos if pedidos else 0.0}
+
+
+def _kpis_grupo(metas: pd.DataFrame, itens: pd.DataFrame, restantes: int) -> dict:
+    out = {}
+    for kpi_planilha, nome in KPI_NOMES.items():
+        m = metas[metas["kpi"] == kpi_planilha]
+        dia = float(itens[KPI_COLUNA[nome]].sum())
+        out[nome] = _kpi(nome, float(m["meta"].sum()), float(m["real"].sum()), dia, restantes)
+    return out
+
+
+def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFrame,
+                 equipe: pd.DataFrame, dias: list[date], atualizado_em: datetime) -> dict:
+    avisos: list[str] = []
+    prox = proxima_entrega(vendas)
+    itens = itens_do_dia(vendas, produtos)
+    if prox is None:
+        avisos.append("Base sem pedidos para a próxima entrega: venda do dia considerada zero.")
+        ref = max(dias) if dias else date.today()
+    else:
+        ref = prox
+        if dias and prox not in dias:
+            avisos.append(f"A próxima entrega ({prox:%d/%m/%Y}) não está no calendario.xlsx.")
+    restantes = dias_restantes(ref, dias)
+
+    sem_tipo = sorted(set(itens.loc[itens["categoria"].isna(), "cod_produto"]))
+    if sem_tipo:
+        avisos.append("Produtos sem tipo na base_produtos (fora das metas): "
+                      + ", ".join(str(c) for c in sem_tipo))
+
+    setores_meta = set(metas["cod"])
+    setores_dia = set(itens["cod_setor"])
+    sem_meta = sorted(setores_dia - setores_meta)
+    if sem_meta:
+        avisos.append("Setores sem meta (aparecem como Outros): " + ", ".join(str(s) for s in sem_meta))
+
+    itens_meta = itens[itens["cod_setor"].isin(setores_meta)]
+
+    # vendedores
+    vendedores = []
+    info_equipe = equipe.set_index("setor").to_dict("index") if len(equipe) else {}
+    for setor in sorted(setores_meta | setores_dia):
+        m = metas[metas["cod"] == setor]
+        it = itens[itens["cod_setor"] == setor]
+        if len(m):
+            nome, mesa, gerente = m.iloc[0]["nome"], m.iloc[0]["mesa"], m.iloc[0]["gerente"]
+            kpis = _kpis_grupo(m, it, restantes)
+        else:
+            e = info_equipe.get(setor)
+            nome = str(e["dono"]) if e else "Outros"
+            mesa = str(e["mesa"]) if e else "OUTROS"
+            gerente = str(e["gerente"]) if e else "—"
+            kpis = {n: _kpi(n, None, None, float(it[KPI_COLUNA[n]].sum()), restantes) for n in KPI_UNIDADE}
+        vendedores.append({"setor": int(setor), "nome": nome, "mesa": mesa, "gerente": gerente,
+                           "kpis": kpis, "dia": _resumo_dia(it)})
+
+    mesas = {}
+    for mesa in sorted(metas["mesa"].unique()):
+        mm = metas[metas["mesa"] == mesa]
+        it = itens[itens["cod_setor"].isin(set(mm["cod"]))]
+        mesas[mesa] = {"gerente": mm.iloc[0]["gerente"], "kpis": _kpis_grupo(mm, it, restantes),
+                       "dia": _resumo_dia(it)}
+
+    clientes = []
+    if len(itens):
+        g = itens.groupby(["cod_setor", "cod_cliente", "nome_fantasia"], as_index=False).agg(
+            rs=("valor_liquido_item", "sum"), hl=("volume_hectolitro", "sum"),
+            pedidos=("numero_pedido", "nunique"), hl_cerveja=("hl_cerveja", "sum"),
+            hl_nab=("hl_nab", "sum"), rs_mkp=("rs_mkp", "sum"))
+        for r in g.itertuples(index=False):
+            clientes.append({"setor": int(r.cod_setor), "cod": int(r.cod_cliente), "nome": r.nome_fantasia,
+                             "rs": float(r.rs), "hl": float(r.hl), "pedidos": int(r.pedidos),
+                             "hl_cerveja": float(r.hl_cerveja), "hl_nab": float(r.hl_nab),
+                             "rs_mkp": float(r.rs_mkp)})
+
+    lista_itens = [{"setor": int(r.cod_setor), "cliente": int(r.cod_cliente), "pedido": int(r.numero_pedido),
+                    "produto": r.desc_produto, "marca": r.marca, "categoria": r.categoria,
+                    "qtd": float(r.quant_venda), "hl": float(r.volume_hectolitro),
+                    "rs": float(r.valor_liquido_item), "situacao": r.situacao_pedido}
+                   for r in itens.itertuples(index=False)]
+
+    marcas = []
+    if len(itens):
+        g = itens.groupby("marca", as_index=False).agg(hl=("volume_hectolitro", "sum"),
+                                                       rs=("valor_liquido_item", "sum"))
+        marcas = [{"marca": r.marca, "hl": float(r.hl), "rs": float(r.rs)}
+                  for r in g.sort_values("rs", ascending=False).itertuples(index=False)]
+
+    canais = []
+    if len(itens):
+        col = "tipo_canal_origem" if "tipo_canal_origem" in itens.columns else "canal_origem"
+        g = itens.groupby(col, as_index=False).agg(rs=("valor_liquido_item", "sum"),
+                                                   pedidos=("numero_pedido", "nunique"))
+        canais = [{"canal": getattr(r, col), "rs": float(r.rs), "pedidos": int(r.pedidos)}
+                  for r in g.sort_values("rs", ascending=False).itertuples(index=False)]
+
+    # pedidos em risco (da próxima entrega; sem válidos, usa a menor data entre vendas)
+    v = _vendas(vendas)
+    data_risco = prox or (min(v["data_entrega"].dropna()) if len(v) else None)
+    r = v[(v["data_entrega"] == data_risco) & v["situacao_pedido"].str.upper().isin(RISCO)]
+    risco = []
+    if len(r):
+        g = r.groupby(["situacao_pedido", "cod_setor", "cod_cliente", "nome_fantasia", "numero_pedido"],
+                      as_index=False)["valor_liquido_item"].sum()
+        risco = [{"tipo": x.situacao_pedido.upper(), "setor": int(x.cod_setor), "cod_cliente": int(x.cod_cliente),
+                  "cliente": x.nome_fantasia, "pedido": int(x.numero_pedido), "rs": float(x.valor_liquido_item)}
+                 for x in g.sort_values("valor_liquido_item", ascending=False).itertuples(index=False)]
+
+    return {
+        "atualizado_em": atualizado_em.strftime("%d/%m/%Y %H:%M"),
+        "proxima_entrega": prox.isoformat() if prox else None,
+        "ritmo": ritmo(ref, dias),
+        "dias_restantes": restantes,
+        "dias_mes": len(dias),
+        "kpis": _kpis_grupo(metas, itens_meta, restantes),
+        "dia": _resumo_dia(itens),
+        "mesas": mesas,
+        "vendedores": vendedores,
+        "clientes": clientes,
+        "itens": lista_itens,
+        "marcas": marcas,
+        "canais": canais,
+        "risco": risco,
+        "avisos": avisos,
+    }

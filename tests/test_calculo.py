@@ -1,0 +1,161 @@
+from datetime import date, datetime
+
+import pandas as pd
+import pytest
+
+from painel.calculo import (calendario_padrao, dias_restantes, itens_do_dia, montar_dados,
+                            proxima_entrega, ritmo)
+
+D27, D28, D30 = date(2026, 11, 27), date(2026, 11, 28), date(2026, 11, 30)
+
+PRODUTOS = pd.DataFrame([
+    {"cod": 1, "nom_prod": "Skol Lata", "nome_marca": "Skol", "tipo_prod": "Cerveja TT"},
+    {"cod": 2, "nom_prod": "Guarana Pet", "nome_marca": "Guarana", "tipo_prod": "NAB"},
+    {"cod": 3, "nom_prod": "Ype Detergente", "nome_marca": "Ype", "tipo_prod": "MKP"},
+    {"cod": 4, "nom_prod": "Red Bull Lata", "nome_marca": "Red Bull", "tipo_prod": "NAB e Mkp"},
+    {"cod": 5, "nom_prod": "Redbull Sugar", "nome_marca": "Redbull", "tipo_prod": "NAB"},
+])
+
+METAS = pd.DataFrame([
+    {"kpi": k, "cod": s, "nome": n, "mesa": m, "nivel": "", "gerente": g, "meta": meta, "real": real}
+    for s, n, m, g in [(101, "ANA", "MESA A", "Daniel"), (201, "BETO", "MESA B", "Adriana")]
+    for k, meta, real in [("CERVEJA", 100.0, 60.0), ("NAB", 50.0, 20.0), ("MKP", 1000.0, 400.0)]
+])
+
+EQUIPE = pd.DataFrame([
+    {"setor": 101, "dono": "Ana", "gerente": "Daniel", "mesa": "MESA A"},
+    {"setor": 201, "dono": "Beto", "gerente": "Adriana", "mesa": "MESA B"},
+])
+
+DIAS_NOV = calendario_padrao(2026, 11)
+
+
+def item(setor=101, produto=1, hl=1.0, rs=100.0, entrega=D27, mov="VENDA", sit="AGUARDANDO_ROTEIRIZACAO",
+         cliente=10, pedido=1):
+    return {"desc_tipo_movimento": mov, "situacao_pedido": sit, "data_entrega": entrega,
+            "cod_setor": setor, "cod_cliente": cliente, "nome_fantasia": f"CLIENTE {cliente}",
+            "numero_pedido": pedido, "cod_produto": produto, "desc_produto": f"PROD {produto}",
+            "quant_venda": 1.0, "valor_liquido_item": rs, "volume_hectolitro": hl,
+            "canal_origem": "BEES", "tipo_canal_origem": "B2B_APP"}
+
+
+def vendas(*itens):
+    return pd.DataFrame(list(itens))
+
+
+def dados(*itens, dias=DIAS_NOV):
+    return montar_dados(vendas(*itens), PRODUTOS, METAS, EQUIPE, dias, datetime(2026, 11, 26, 12, 0))
+
+
+def test_proxima_entrega_ignora_agendados():
+    v = vendas(item(hl=1.0, entrega=D27), item(hl=5.0, entrega=D30))
+    assert proxima_entrega(v) == D27
+    assert itens_do_dia(v, PRODUTOS)["hl_cerveja"].sum() == 1.0
+
+
+def test_cancelado_e_rejeitado_fora():
+    d = dados(item(hl=1.0), item(hl=2.0, sit="CANCELADO"), item(hl=3.0, sit="REJEITADO"))
+    assert d["kpis"]["Cerveja"]["dia"] == 1.0
+    assert {r["tipo"] for r in d["risco"]} == {"CANCELADO", "REJEITADO"}
+
+
+def test_bloqueado_conta_e_vai_para_risco():
+    d = dados(item(hl=1.0), item(hl=2.0, sit="BLOQUEADO", pedido=2))
+    assert d["kpis"]["Cerveja"]["dia"] == 3.0
+    assert [r["tipo"] for r in d["risco"]] == ["BLOQUEADO"]
+
+
+def test_troca_bonificacao_fora():
+    d = dados(item(hl=1.0), item(hl=2.0, mov="TROCA"), item(hl=4.0, mov="BONIFICACAO"))
+    assert d["kpis"]["Cerveja"]["dia"] == 1.0
+
+
+@pytest.mark.parametrize("produto", [4, 5])
+def test_red_bull_conta_em_nab_e_mkp(produto):
+    it = itens_do_dia(vendas(item(produto=produto, hl=0.5, rs=100.0)), PRODUTOS).iloc[0]
+    assert it.hl_nab == 0.5 and it.rs_mkp == 100.0 and it.hl_cerveja == 0.0
+
+
+def test_categorias_basicas():
+    it = itens_do_dia(vendas(item(produto=1, hl=1, rs=10), item(produto=2, hl=2, rs=20),
+                             item(produto=3, hl=3, rs=30)), PRODUTOS)
+    assert it.hl_cerveja.sum() == 1 and it.hl_nab.sum() == 2 and it.rs_mkp.sum() == 30
+
+
+def test_projetado_pct_falta():
+    d = dados(item(setor=101, hl=10.0))
+    ana = next(x for x in d["vendedores"] if x["setor"] == 101)["kpis"]["Cerveja"]
+    assert ana["projetado"] == 70.0 and ana["pct"] == pytest.approx(0.70) and ana["falta"] == 30.0
+    d = dados(item(setor=101, hl=60.0))
+    ana = next(x for x in d["vendedores"] if x["setor"] == 101)["kpis"]["Cerveja"]
+    assert ana["falta"] == 0.0
+
+
+def test_meta_zero():
+    metas = METAS.copy()
+    metas.loc[(metas.cod == 101) & (metas.kpi == "CERVEJA"), "meta"] = 0.0
+    d = montar_dados(vendas(item()), PRODUTOS, metas, EQUIPE, DIAS_NOV, datetime(2026, 11, 26))
+    ana = next(x for x in d["vendedores"] if x["setor"] == 101)["kpis"]["Cerveja"]
+    assert ana["pct"] is None
+
+
+def test_ritmo_novembro_2026():
+    assert len(DIAS_NOV) == 25
+    assert ritmo(D27, DIAS_NOV) == pytest.approx(23 / 25)
+    assert dias_restantes(D27, DIAS_NOV) == 2
+
+
+def test_ritmo_com_feriado():
+    dias = [d for d in DIAS_NOV if d != date(2026, 11, 20)]
+    assert ritmo(D27, dias) == pytest.approx(22 / 24)
+
+
+def test_necessario_por_dia():
+    d = dados(item(setor=101, hl=10.0))
+    # total cerveja: meta 200, real 120, dia 10 -> falta 70 em 2 dias
+    assert d["kpis"]["Cerveja"]["necessario_dia"] == pytest.approx(35.0)
+
+
+def test_sabado_para_segunda():
+    assert proxima_entrega(vendas(item(entrega=D30), item(entrega=date(2026, 12, 1)))) == D30
+
+
+def test_base_sem_validas():
+    d = dados(item(sit="CANCELADO"))
+    assert d["kpis"]["Cerveja"]["dia"] == 0.0
+    assert d["kpis"]["Cerveja"]["projetado"] == 120.0
+    assert any("sem pedidos" in a.lower() for a in d["avisos"])
+
+
+def test_produto_sem_tipo_gera_aviso():
+    d = dados(item(produto=999))
+    assert any("999" in a for a in d["avisos"])
+
+
+def test_setor_sem_meta_gera_aviso():
+    d = dados(item(setor=997, hl=2.0))
+    assert any("997" in a for a in d["avisos"])
+    outros = next(x for x in d["vendedores"] if x["setor"] == 997)
+    assert outros["kpis"]["Cerveja"]["meta"] is None
+    assert d["kpis"]["Cerveja"]["dia"] == 0.0  # fora da meta não soma no KPI
+    assert d["dia"]["hl"] == 2.0
+
+
+def test_kpis_por_mesa():
+    d = dados(item(setor=101, hl=10.0), item(setor=201, hl=4.0, cliente=11, pedido=2))
+    a = d["mesas"]["MESA A"]["kpis"]["Cerveja"]
+    b = d["mesas"]["MESA B"]["kpis"]["Cerveja"]
+    assert a["meta"] == 100.0 and a["dia"] == 10.0 and a["projetado"] == 70.0
+    assert b["dia"] == 4.0
+    assert d["mesas"]["MESA A"]["dia"]["pedidos"] == 1
+
+
+def test_resumo_do_dia_e_drilldown():
+    d = dados(item(cliente=10, pedido=1, rs=100), item(cliente=10, pedido=1, produto=2, rs=50),
+              item(cliente=11, pedido=2, rs=30))
+    assert d["dia"]["rs"] == 180 and d["dia"]["pedidos"] == 2 and d["dia"]["clientes"] == 2
+    assert d["dia"]["ticket"] == pytest.approx(90)
+    c10 = next(c for c in d["clientes"] if c["cod"] == 10)
+    assert c10["rs"] == 150 and c10["setor"] == 101
+    assert len([i for i in d["itens"] if i["cliente"] == 10]) == 2
+    assert d["proxima_entrega"] == "2026-11-27"
