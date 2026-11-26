@@ -1,0 +1,12 @@
+# Dados locais - NUNCA versionar
+*.csv
+*.xlsx
+*.xls
+acesso_cora.json
+senha.txt
+~$*
+# Python
+__pycache__/
+.pytest_cache/
+*.pyc
+.superpowers/
