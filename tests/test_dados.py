@@ -27,6 +27,15 @@ def test_valor_com_milhar(tmp_path):
     assert v.loc[0, "cod_setor"] == 101
 
 
+def test_csv_em_utf8_com_bom(tmp_path):
+    arq = tmp_path / "v.csv"
+    texto = "\n".join([CABECALHO + ";Situação pedido", "101;VENDA;27/11/2026;1.278,00;0,04;REGISTRADO"]) + "\n"
+    arq.write_bytes(texto.encode("utf-8-sig"))
+    v = ler_vendas(arq)
+    assert "situacao_pedido" in v.columns and "cod_setor" in v.columns
+    assert v.loc[0, "valor_liquido_item"] == 1278.0
+
+
 def test_linhas_vazias_ignoradas(tmp_path):
     arq = tmp_path / "v.csv"
     escrever_csv(arq, ["101;VENDA;27/11/2026;10,00;0,01", ";;;;", ""])

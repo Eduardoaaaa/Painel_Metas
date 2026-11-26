@@ -22,8 +22,18 @@ def _para_data(serie: pd.Series) -> pd.Series:
     return pd.to_datetime(serie, dayfirst=True, errors="coerce").dt.date
 
 
+def _codificacao(caminho: str | Path) -> str:
+    """O CORA/Excel às vezes salva em UTF-8 (com ou sem BOM), às vezes em latin1."""
+    bruto = Path(caminho).read_bytes()
+    try:
+        bruto.decode("utf-8")
+        return "utf-8-sig"
+    except UnicodeDecodeError:
+        return "latin1"
+
+
 def ler_vendas(caminho: str | Path) -> pd.DataFrame:
-    v = pd.read_csv(caminho, sep=";", encoding="latin1", decimal=",", thousands=".",
+    v = pd.read_csv(caminho, sep=";", encoding=_codificacao(caminho), decimal=",", thousands=".",
                     dtype=str, keep_default_na=False)
     v.columns = [normalizar(c) for c in v.columns]
     v = v[v["desc_tipo_movimento"].str.strip() != ""].copy()
