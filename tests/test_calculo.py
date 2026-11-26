@@ -158,4 +158,5 @@ def test_resumo_do_dia_e_drilldown():
     c10 = next(c for c in d["clientes"] if c["cod"] == 10)
     assert c10["rs"] == 150 and c10["setor"] == 101
     assert len([i for i in d["itens"] if i["cliente"] == 10]) == 2
+    assert d["itens"][0]["canal"] == "B2B_APP"
     assert d["proxima_entrega"] == "2026-11-27"

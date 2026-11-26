@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Resumo Ao Vivo</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #111110; --surface: #1a1a19; --surface-2: #232321; --line: #33332f;
+    --text: #f0efec; --text-2: #c3c2b7; --muted: #8d8c84;
+    --accent: #3987e5; --accent-soft: #1c5cab;
+    --good: #0ca30c; --warning: #fab219; --critical: #e66767;
+    --radius: 10px; --gap: 14px;
+    font-size: 15px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  body { min-height: 100vh; }
+  button, input, select { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .sec { color: var(--text-2); }
+
+  /* ---------- login ---------- */
+  #login { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 50; }
+  #login form { background: var(--surface); padding: 28px; border-radius: var(--radius); width: min(360px, 92vw);
+    display: grid; gap: 14px; border: 1px solid var(--line); }
+  #login h1 { margin: 0; font-size: 1.3rem; }
+  #login input[type=password] { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface-2); }
+  #login button { padding: 10px; border: 0; border-radius: 8px; background: var(--accent); font-weight: 600; cursor: pointer; }
+  #login .erro { color: var(--critical); min-height: 1.2em; font-size: .9rem; }
+  #login label { display: flex; gap: 8px; align-items: center; font-size: .9rem; color: var(--text-2); }
+
+  /* ---------- layout ---------- */
+  #app { display: none; padding: var(--gap); max-width: 1600px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: var(--gap); }
+  header h1 { margin: 0; font-size: 1.35rem; letter-spacing: .02em; }
+  header .info { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--text-2); font-size: .92rem; }
+  header .info b { color: var(--text); font-weight: 600; }
+  .grow { flex: 1; }
+  .tabs { display: flex; gap: 4px; background: var(--surface); padding: 4px; border-radius: 9px; border: 1px solid var(--line); }
+  .tabs button { border: 0; background: none; padding: 7px 16px; border-radius: 6px; cursor: pointer; color: var(--text-2); }
+  .tabs button.on { background: var(--surface-2); color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+  .ctrl { display: flex; gap: 8px; align-items: center; }
+  .ctrl select, .ctrl button { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+  .ctrl button { cursor: pointer; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); margin-bottom: var(--gap); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  .card h2 { margin: 0; font-size: 1rem; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
+  .card h2 small { color: var(--muted); font-weight: 400; }
+  .big { font-size: 2.6rem; font-weight: 700; line-height: 1.1; margin: 6px 0 4px; display: flex; align-items: baseline; gap: 12px; }
+  .chip { font-size: .8rem; font-weight: 600; padding: 3px 9px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+  .st-good { color: var(--good); } .st-warning { color: var(--warning); } .st-critical { color: var(--critical); } .st-none { color: var(--muted); }
+  .bar { position: relative; height: 12px; background: var(--surface-2); border-radius: 99px; margin: 10px 0 14px; }
+  .bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; max-width: 100%; }
+  .bar > b { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--text); border-radius: 2px; }
+  .bar > b::after { content: attr(data-l); position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+    font-size: .7rem; color: var(--text-2); white-space: nowrap; font-weight: 400; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: .95rem; }
+  .kv span:nth-child(odd) { color: var(--text-2); }
+  .kv span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+  .kv .hl { color: var(--text); font-weight: 600; }
+
+  .strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap); margin-bottom: var(--gap); }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+  .tile div { color: var(--text-2); font-size: .85rem; }
+  .tile strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+
+  .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: var(--gap); margin-bottom: var(--gap); }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; overflow: hidden; }
+  .panel h3 { margin: 0 0 10px; font-size: 1rem; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--text-2); font-weight: 600; font-size: .8rem; position: sticky; top: 0; background: var(--surface); }
+  th.sort { cursor: pointer; user-select: none; }
+  th.sort:hover { color: var(--text); }
+  th:first-child, td:first-child { text-align: left; }
+  th.grp { text-align: center; border-bottom: 2px solid var(--line); }
+  tbody tr.click { cursor: pointer; }
+  tbody tr.click:hover { background: var(--surface-2); }
+  tr.sub td { font-weight: 700; background: var(--surface-2); }
+  td .pct { font-weight: 700; }
+  .scroll { max-height: 560px; overflow: auto; }
+
+  .hbar { display: grid; grid-template-columns: minmax(80px, 36%) 1fr auto; gap: 6px 10px; align-items: center; font-size: .9rem; }
+  .hbar .t { height: 12px; background: var(--surface-2); border-radius: 0 4px 4px 0; }
+  .hbar .t i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .hbar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
+
+  .avisos { margin: 0; padding-left: 18px; color: var(--warning); font-size: .9rem; }
+  .vazio { color: var(--muted); font-size: .9rem; }
+
+  /* ---------- detalhe (drill-down) ---------- */
+  #det { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; z-index: 20; }
+  #det .box { position: absolute; right: 0; top: 0; bottom: 0; width: min(900px, 100vw); background: var(--surface);
+    border-left: 1px solid var(--line); padding: 18px; overflow: auto; }
+  #det .topo { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  #det .topo h3 { margin: 0; flex: 1; font-size: 1.1rem; }
+  #det .topo button { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .crumb { color: var(--text-2); font-size: .85rem; margin-bottom: 10px; }
+  .crumb a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+
+  /* ---------- TV ---------- */
+  body.tv { font-size: clamp(14px, 1.05vw, 26px); }
+  body.tv #app { max-width: none; padding: 1.2vw 1.6vw; }
+  body.tv .so-pc, body.tv .ctrl { display: none !important; }
+  body.tv .big { font-size: 3.4rem; }
+  body.tv .scroll { max-height: none; overflow: visible; }
+  body.tv tbody tr.click { cursor: default; }
+  body.tv .tabs button { pointer-events: none; }
+  .tvbar { display: none; height: 3px; background: var(--surface-2); margin: -6px 0 10px; border-radius: 3px; overflow: hidden; }
+  body.tv .tvbar { display: block; }
+  .tvbar i { display: block; height: 100%; width: 0; background: var(--accent); }
+
+  /* ---------- celular ---------- */
+  @media (max-width: 900px) {
+    .cards, .grid2 { grid-template-columns: 1fr; }
+    .strip { grid-template-columns: repeat(2, 1fr); }
+    .strip .tile:last-child { grid-column: span 2; }
+  }
+  @media (max-width: 700px) {
+    :root { font-size: 14px; }
+    .big { font-size: 2.2rem; }
+    header .grow { display: none; }
+    .tabs { width: 100%; } .tabs button { flex: 1; }
+    .ctrl { width: 100%; } .ctrl select { flex: 1; }
+    .resp thead { display: none; }
+    .resp tr { display: block; border-bottom: 1px solid var(--line); padding: 8px 0; }
+    .resp tr.sub { padding: 8px; border-radius: 6px; }
+    .resp td { display: flex; justify-content: space-between; border: 0; padding: 2px 4px; white-space: normal; }
+    .resp td:first-child { font-weight: 700; font-size: 1.02rem; }
+    .resp td[data-l]::before { content: attr(data-l); color: var(--text-2); font-weight: 400; margin-right: 10px; }
+    .scroll { max-height: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form id="fLogin" autocomplete="off">
+    <h1>Resumo Ao Vivo</h1>
+    <div class="sec">Digite a senha para abrir o painel.</div>
+    <input type="password" id="senha" placeholder="Senha" autofocus aria-label="Senha">
+    <label><input type="checkbox" id="lembrar"> Lembrar neste aparelho</label>
+    <button type="submit" id="btEntrar">Entrar</button>
+    <div class="erro" id="erro" role="alert"></div>
+  </form>
+</div>
+
+<div id="app">
+  <header>
+    <h1>RESUMO AO VIVO</h1>
+    <div class="info">
+      <span>Próxima entrega: <b id="iEntrega">—</b></span>
+      <span>Base atualizada: <b id="iAtual">—</b></span>
+      <span>Ritmo esperado: <b id="iRitmo">—</b></span>
+    </div>
+    <div class="grow"></div>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="ctrl">
+      <select id="fVend" aria-label="Filtrar vendedor"><option value="">Todos os vendedores</option></select>
+      <button id="btTv" title="Abrir em modo TV">TV</button>
+      <button id="btSair" title="Esquecer senha neste aparelho">Sair</button>
+    </div>
+  </header>
+  <div class="tvbar"><i id="tvProg"></i></div>
+
+  <section class="cards" id="cards"></section>
+  <section class="strip" id="strip"></section>
+
+  <section class="grid2">
+    <div class="panel">
+      <h3>Vendedores <span class="muted so-pc" style="font-weight:400;font-size:.85rem">— clique para ver clientes</span></h3>
+      <div class="scroll"><table class="resp" id="tVend"></table></div>
+    </div>
+    <div style="display:grid;gap:var(--gap);align-content:start">
+      <div class="panel"><h3>Venda do dia por marca (R$)</h3><div id="marcas"></div></div>
+      <div class="panel"><h3>Venda do dia por canal (R$)</h3><div id="canais"></div></div>
+    </div>
+  </section>
+
+  <section class="grid2 so-pc">
+    <div class="panel">
+      <h3>Pedidos em risco (próxima entrega)</h3>
+      <div class="scroll" style="max-height:320px"><table class="resp" id="tRisco"></table></div>
+    </div>
+    <div class="panel"><h3>Avisos da base</h3><div id="avisos"></div></div>
+  </section>
+</div>
+
+<div id="det" role="dialog" aria-modal="true">
+  <div class="box">
+    <div class="topo"><h3 id="detTit"></h3><button id="detFechar">Fechar ✕</button></div>
+    <div class="crumb" id="detCrumb"></div>
+    <div id="detCorpo"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const PAYLOAD = /*__PAYLOAD__*/null;
+const CHAVE_LS = "resumo_ao_vivo_chave";
+const KPIS = ["Cerveja", "NAB", "MKP"];
+const COL = { Cerveja: "hl_cerveja", NAB: "hl_nab", MKP: "rs_mkp" };
+const params = new URLSearchParams(location.search);
+const TV = params.has("tv");
+let D = null, aba = "GERAL", vendSel = "", ordem = { col: null, dir: -1 };
+
+/* ---------------- formatação ---------------- */
+const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nf2 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fRS = v => v == null ? "—" : "R$ " + nf0.format(v);
+const fRS2 = v => v == null ? "—" : "R$ " + nf2.format(v);
+const fHL = v => v == null ? "—" : nf1.format(v);
+const fPct = v => v == null ? "—" : nf0.format(v * 100) + "%";
+const fUn = (v, un) => un === "R$" ? fRS(v) : (v == null ? "—" : fHL(v) + " HL");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fData = iso => iso ? iso.split("-").reverse().join("/") : "—";
+
+function status(pct) {
+  if (pct == null) return { c: "st-none", t: "Sem meta", i: "–" };
+  if (pct >= D.ritmo) return { c: "st-good", t: "No ritmo", i: "▲" };
+  if (pct >= D.ritmo * 0.9) return { c: "st-warning", t: "Atenção", i: "●" };
+  return { c: "st-critical", t: "Abaixo", i: "▼" };
+}
+
+/* ---------------- cripto (Web Crypto) ---------------- */
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function derivar(senha) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: b64(PAYLOAD.salt), iterations: PAYLOAD.iter },
+    base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+}
+async function abrir(chave) {
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(PAYLOAD.iv) }, chave, b64(PAYLOAD.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function chaveLembrada() {
+  try {
+    const s = JSON.parse(localStorage.getItem(CHAVE_LS) || "null");
+    if (!s || s.salt !== PAYLOAD.salt) return null;
+    return await crypto.subtle.importKey("jwk", s.jwk, { name: "AES-GCM" }, true, ["decrypt"]);
+  } catch { return null; }
+}
+
+async function iniciar() {
+  if (!PAYLOAD) { document.getElementById("erro").textContent = "Painel sem dados. Rode o gerar.py."; return; }
+  if (TV) document.getElementById("lembrar").checked = true;
+  const k = await chaveLembrada();
+  if (k) { try { return entrar(await abrir(k)); } catch { localStorage.removeItem(CHAVE_LS); } }
+  document.getElementById("fLogin").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const bt = document.getElementById("btEntrar"), erro = document.getElementById("erro");
+    bt.disabled = true; bt.textContent = "Abrindo…"; erro.textContent = "";
+    try {
+      const chave = await derivar(document.getElementById("senha").value);
+      const dados = await abrir(chave);
+      if (document.getElementById("lembrar").checked)
+        localStorage.setItem(CHAVE_LS, JSON.stringify({ salt: PAYLOAD.salt, jwk: await crypto.subtle.exportKey("jwk", chave) }));
+      entrar(dados);
+    } catch { erro.textContent = "Senha incorreta."; }
+    bt.disabled = false; bt.textContent = "Entrar";
+  });
+}
+
+/* ---------------- agregação ---------------- */
+function vendedoresDaAba() {
+  return D.vendedores.filter(v => (aba === "GERAL" || v.mesa === aba) && (!vendSel || String(v.setor) === vendSel));
+}
+function kpi(meta, real, dia) {
+  if (meta == null) return { meta: null, real: null, dia, projetado: null, pct: null, falta: null, necessario_dia: null };
+  const projetado = real + dia, falta = Math.max(meta - projetado, 0);
+  return { meta, real, dia, projetado, pct: meta ? projetado / meta : null, falta,
+           necessario_dia: D.dias_restantes ? falta / D.dias_restantes : null };
+}
+function somarKpis(vs) {
+  const out = {};
+  for (const n of KPIS) {
+    const c = vs.filter(v => v.kpis[n].meta != null);
+    out[n] = kpi(c.reduce((a, v) => a + v.kpis[n].meta, 0), c.reduce((a, v) => a + v.kpis[n].real, 0),
+                 c.reduce((a, v) => a + v.kpis[n].dia, 0));
+    out[n].unidade = n === "MKP" ? "R$" : "HL";
+  }
+  return out;
+}
+function somarDia(vs) {
+  const r = { rs: 0, hl: 0, pedidos: 0, clientes: 0 };
+  for (const v of vs) for (const k in r) r[k] += v.dia[k];
+  r.ticket = r.pedidos ? r.rs / r.pedidos : 0;
+  return r;
+}
+
+/* ---------------- render ---------------- */
+function entrar(dados) {
+  D = dados;
+  document.getElementById("login").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  document.getElementById("iEntrega").textContent = fData(D.proxima_entrega);
+  document.getElementById("iAtual").textContent = D.atualizado_em;
+  const feitos = Math.round(D.ritmo * D.dias_mes);
+  document.getElementById("iRitmo").textContent = `${fPct(D.ritmo)} (dia ${feitos} de ${D.dias_mes})`;
+
+  const abas = [["GERAL", "Geral"], ...Object.keys(D.mesas).map(m => [m, m.replace(/^MESA/, "Mesa")])];
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = abas.map(([k, t]) => `<button role="tab" data-k="${esc(k)}">${esc(t)}</button>`).join("");
+  tabs.onclick = e => { const b = e.target.closest("button"); if (b) { aba = b.dataset.k; vendSel = ""; render(); } };
+  document.getElementById("fVend").onchange = e => { vendSel = e.target.value; render(); };
+  document.getElementById("btTv").onclick = () => { location.search = "?tv"; };
+  document.getElementById("btSair").onclick = () => { localStorage.removeItem(CHAVE_LS); location.reload(); };
+  document.getElementById("detFechar").onclick = fecharDet;
+  document.getElementById("det").onclick = e => { if (e.target.id === "det") fecharDet(); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape") fecharDet(); });
+
+  render();
+  if (TV) modoTv(abas.map(a => a[0]));
+}
+
+function render() {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.k === aba));
+  const sel = document.getElementById("fVend");
+  const daAba = D.vendedores.filter(v => aba === "GERAL" || v.mesa === aba);
+  sel.innerHTML = `<option value="">Todos os vendedores</option>` +
+    daAba.map(v => `<option value="${v.setor}" ${String(v.setor) === vendSel ? "selected" : ""}>${v.setor} · ${esc(v.nome)}</option>`).join("");
+
+  const vs = vendedoresDaAba();
+  const setores = new Set(vs.map(v => v.setor));
+  renderCards(somarKpis(vs));
+  renderStrip(somarDia(vs));
+  renderVendedores(vs);
+  const itens = D.itens.filter(i => setores.has(i.setor));
+  renderBarras("marcas", agrupar(itens, "marca"), 10);
+  renderBarras("canais", agrupar(itens, "canal"), 6);
+  renderRisco(D.risco.filter(r => setores.has(r.setor) || (aba === "GERAL" && !vendSel)));
+  const av = document.getElementById("avisos");
+  av.innerHTML = D.avisos.length ? `<ul class="avisos">${D.avisos.map(a => `<li>${esc(a)}</li>`).join("")}</ul>`
+                                 : `<div class="vazio">Nenhum aviso. Base consistente.</div>`;
+}
+
+function renderCards(k) {
+  document.getElementById("cards").innerHTML = KPIS.map(n => {
+    const x = k[n], s = status(x.pct), un = x.unidade;
+    const larg = x.pct == null ? 0 : Math.min(x.pct, 1) * 100;
+    return `<article class="card">
+      <h2>${n} <small>${un === "R$" ? "Faturamento R$" : "Volume HL"}</small></h2>
+      <div class="big num">${fPct(x.pct)} <span class="chip ${s.c}">${s.i} ${s.t}</span></div>
+      <div class="bar" title="Atingido ${fPct(x.pct)} · ritmo esperado ${fPct(D.ritmo)}">
+        <i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i>
+        <b style="left:calc(${D.ritmo * 100}% - 1px)" data-l="ritmo ${fPct(D.ritmo)}"></b></div>
+      <div class="kv">
+        <span>Meta</span><span>${fUn(x.meta, un)}</span>
+        <span>Real faturado</span><span>${fUn(x.real, un)}</span>
+        <span>Venda do dia</span><span>+ ${fUn(x.dia, un)}</span>
+        <span class="hl">Projetado</span><span class="hl">${fUn(x.projetado, un)}</span>
+        <span class="hl">Falta</span><span class="hl">${fUn(x.falta, un)}</span>
+        <span>Necessário / dia (${D.dias_restantes} dia${D.dias_restantes === 1 ? "" : "s"})</span><span>${fUn(x.necessario_dia, un)}</span>
+      </div></article>`;
+  }).join("");
+}
+
+function renderStrip(d) {
+  const t = [["Faturamento do dia", fRS(d.rs)], ["Volume do dia", fHL(d.hl) + " HL"], ["Pedidos", nf0.format(d.pedidos)],
+             ["Clientes positivados", nf0.format(d.clientes)], ["Ticket médio", fRS(d.ticket)]];
+  document.getElementById("strip").innerHTML = t.map(([a, b]) => `<div class="tile"><div>${a}</div><strong>${b}</strong></div>`).join("");
+}
+
+function celKpi(x, un, nome) {
+  const s = status(x.pct);
+  return `<td data-l="${nome} %"><span class="pct ${s.c}">${s.i} ${fPct(x.pct)}</span></td>
+          <td data-l="${nome} falta" class="num">${un === "R$" ? fRS(x.falta) : fHL(x.falta)}</td>
+          <td data-l="${nome} dia" class="num">${un === "R$" ? fRS(x.dia) : fHL(x.dia)}</td>`;
+}
+function linhaVend(nome, k, dia, attrs, cls) {
+  return `<tr ${attrs} class="${cls}"><td>${nome}</td>${KPIS.map(n => celKpi(k[n], n === "MKP" ? "R$" : "HL", n)).join("")}
+    <td data-l="R$ dia" class="num">${fRS(dia.rs)}</td><td data-l="Clientes" class="num">${nf0.format(dia.clientes)}</td></tr>`;
+}
+const CHAVES_ORD = { nome: v => v.nome, Cerveja: v => v.kpis.Cerveja.pct ?? -1, NAB: v => v.kpis.NAB.pct ?? -1,
+                     MKP: v => v.kpis.MKP.pct ?? -1, rs: v => v.dia.rs, cli: v => v.dia.clientes };
+function renderVendedores(vs) {
+  const th = (k, t) => `<th class="sort" data-o="${k}">${t}${ordem.col === k ? (ordem.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
+  let h = `<thead><tr><th></th>${KPIS.map(n => `<th class="grp" colspan="3">${n} (${n === "MKP" ? "R$" : "HL"})</th>`).join("")}<th class="grp" colspan="2">Dia</th></tr>
+    <tr>${th("nome", "Vendedor")}${KPIS.map(n => th(n, "%") + "<th>Falta</th><th>Dia</th>").join("")}${th("rs", "R$")}${th("cli", "Clientes")}</tr></thead><tbody>`;
+  const ordenar = arr => {
+    if (!ordem.col) return arr;
+    const f = CHAVES_ORD[ordem.col];
+    return [...arr].sort((a, b) => (f(a) > f(b) ? 1 : f(a) < f(b) ? -1 : 0) * ordem.dir);
+  };
+  const grupos = aba === "GERAL" && !vendSel ? [...new Set(vs.map(v => v.mesa))] : [null];
+  for (const g of grupos) {
+    const gv = g == null ? vs : vs.filter(v => v.mesa === g);
+    for (const v of ordenar(gv))
+      h += linhaVend(`${v.setor} · ${esc(v.nome)}`, v.kpis, v.dia, `data-s="${v.setor}"`, "click");
+    if (g != null && gv.some(v => v.kpis.Cerveja.meta != null)) {
+      const ger = gv[0].gerente;
+      h += linhaVend(`Total ${esc(g.replace(/^MESA/, "Mesa"))} · ${esc(ger)}`, somarKpis(gv), somarDia(gv), "", "sub");
+    }
+  }
+  const t = document.getElementById("tVend");
+  t.innerHTML = h + "</tbody>";
+  t.querySelectorAll("th.sort").forEach(e => e.onclick = () => {
+    const c = e.dataset.o; ordem = { col: c, dir: ordem.col === c ? -ordem.dir : (c === "nome" ? 1 : -1) }; render();
+  });
+  if (!TV) t.querySelectorAll("tr.click").forEach(e => e.onclick = () => abrirVendedor(+e.dataset.s));
+}
+
+function agrupar(itens, campo) {
+  const m = new Map();
+  for (const i of itens) m.set(i[campo], (m.get(i[campo]) || 0) + i.rs);
+  return [...m].map(([k, rs]) => ({ k, rs })).sort((a, b) => b.rs - a.rs);
+}
+function renderBarras(id, lista, max) {
+  const el = document.getElementById(id);
+  if (!lista.length) { el.innerHTML = `<div class="vazio">Sem vendas.</div>`; return; }
+  const top = lista.slice(0, max), resto = lista.slice(max).reduce((a, x) => a + x.rs, 0);
+  if (resto > 0) top.push({ k: "Outros", rs: resto });
+  const mx = Math.max(...top.map(x => x.rs));
+  el.innerHTML = `<div class="hbar">${top.map(x => `<span title="${esc(x.k)}">${esc(x.k)}</span>
+    <div class="t" title="${esc(x.k)}: ${fRS(x.rs)}"><i style="width:${mx ? x.rs / mx * 100 : 0}%"></i></div>
+    <span class="v">${fRS(x.rs)}</span>`).join("")}</div>`;
+}
+
+function renderRisco(lista) {
+  const t = document.getElementById("tRisco");
+  if (!lista.length) { t.innerHTML = `<tbody><tr><td class="vazio">Nenhum pedido bloqueado, cancelado ou rejeitado.</td></tr></tbody>`; return; }
+  const rot = { BLOQUEADO: "Bloqueado (conta no dia)", CANCELADO: "Cancelado", REJEITADO: "Rejeitado" };
+  t.innerHTML = `<thead><tr><th>Cliente</th><th>Situação</th><th>Setor</th><th>Pedido</th><th>R$</th></tr></thead><tbody>` +
+    lista.map(r => `<tr><td>${esc(r.cliente)}</td><td data-l="Situação" class="${r.tipo === "BLOQUEADO" ? "st-warning" : "st-critical"}">${rot[r.tipo] || r.tipo}</td>
+      <td data-l="Setor">${r.setor}</td><td data-l="Pedido">${r.pedido}</td><td data-l="R$" class="num">${fRS2(r.rs)}</td></tr>`).join("") + "</tbody>";
+}
+
+/* ---------------- drill-down ---------------- */
+let pilha = [];
+function abrirDet(tit, crumbs, corpo) {
+  document.getElementById("detTit").textContent = tit;
+  document.getElementById("detCrumb").innerHTML = crumbs;
+  document.getElementById("detCorpo").innerHTML = corpo;
+  document.getElementById("det").style.display = "block";
+}
+function fecharDet() { document.getElementById("det").style.display = "none"; }
+
+function abrirVendedor(setor) {
+  const v = D.vendedores.find(x => x.setor === setor);
+  const cs = D.clientes.filter(c => c.setor === setor).sort((a, b) => b.rs - a.rs);
+  const corpo = cs.length ? `<table class="resp"><thead><tr><th>Cliente</th><th>Pedidos</th><th>Cerveja HL</th><th>NAB HL</th><th>MKP R$</th><th>Total HL</th><th>Total R$</th></tr></thead><tbody>` +
+    cs.map(c => `<tr class="click" data-c="${c.cod}"><td>${esc(c.nome)} <span class="muted">${c.cod}</span></td>
+      <td data-l="Pedidos" class="num">${c.pedidos}</td><td data-l="Cerveja HL" class="num">${fHL(c.hl_cerveja)}</td>
+      <td data-l="NAB HL" class="num">${fHL(c.hl_nab)}</td><td data-l="MKP R$" class="num">${fRS(c.rs_mkp)}</td>
+      <td data-l="Total HL" class="num">${fHL(c.hl)}</td><td data-l="Total R$" class="num">${fRS(c.rs)}</td></tr>`).join("") + "</tbody></table>"
+    : `<div class="vazio">Sem pedidos para a próxima entrega.</div>`;
+  abrirDet(`${v.setor} · ${v.nome}`, `${esc(v.mesa)} · ${esc(v.gerente)} · ${cs.length} cliente(s) na próxima entrega`, corpo);
+  document.querySelectorAll("#detCorpo tr.click").forEach(e => e.onclick = () => abrirCliente(setor, +e.dataset.c));
+}
+function abrirCliente(setor, cod) {
+  const v = D.vendedores.find(x => x.setor === setor);
+  const c = D.clientes.find(x => x.setor === setor && x.cod === cod);
+  const its = D.itens.filter(i => i.setor === setor && i.cliente === cod).sort((a, b) => b.rs - a.rs);
+  const corpo = `<table class="resp"><thead><tr><th>Produto</th><th>Tipo</th><th>Pedido</th><th>Qtd</th><th>HL</th><th>R$</th><th>Situação</th></tr></thead><tbody>` +
+    its.map(i => `<tr><td>${esc(i.produto)} <span class="muted">${esc(i.marca)}</span></td><td data-l="Tipo">${esc(i.categoria || "Sem tipo")}</td>
+      <td data-l="Pedido">${i.pedido}</td><td data-l="Qtd" class="num">${nf0.format(i.qtd)}</td><td data-l="HL" class="num">${nf2.format(i.hl)}</td>
+      <td data-l="R$" class="num">${fRS2(i.rs)}</td><td data-l="Situação" class="muted">${esc(i.situacao)}</td></tr>`).join("") + "</tbody></table>";
+  abrirDet(c.nome, `<a id="voltar">← ${esc(v.setor + " · " + v.nome)}</a> · ${fRS2(c.rs)} · ${fHL(c.hl)} HL`, corpo);
+  document.getElementById("voltar").onclick = () => abrirVendedor(setor);
+}
+
+/* ---------------- modo TV ---------------- */
+function modoTv(abas) {
+  document.body.classList.add("tv");
+  const GIRO = 30000, RECARGA = 5 * 60000;
+  let i = 0, t0 = Date.now();
+  const prog = document.getElementById("tvProg");
+  setInterval(() => {
+    const p = (Date.now() - t0) / GIRO;
+    if (p >= 1) { i = (i + 1) % abas.length; aba = abas[i]; t0 = Date.now(); render(); }
+    prog.style.width = Math.min(p, 1) * 100 + "%";
+  }, 250);
+  setTimeout(() => location.reload(), RECARGA);
+}
+
+iniciar();
+</script>
+</body>
+</html>

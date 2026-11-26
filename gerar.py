@@ -1,0 +1,97 @@
+"""Gera o index.html criptografado do painel Resumo Ao Vivo.
+
+Uso:  python gerar.py [--pasta .] [--saida index.html]
+"""
+from __future__ import annotations
+
+import argparse
+import getpass
+import json
+import os
+import sys
+from datetime import date, datetime
+from pathlib import Path
+
+from painel.calculo import calendario_padrao, montar_dados, proxima_entrega
+from painel.cripto import cifrar
+from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_metas, ler_produtos,
+                          ler_vendas)
+
+MARCADOR = "/*__PAYLOAD__*/null"
+TEMPLATE = Path(__file__).parent / "painel" / "template.html"
+
+
+def obter_senha(pasta: Path) -> str:
+    arq = pasta / "senha.txt"
+    if arq.exists():
+        senha = arq.read_text(encoding="utf-8").strip()
+        if senha:
+            return senha
+    senha = getpass.getpass("Senha do painel: ").strip()
+    if not senha:
+        sys.exit("Senha vazia.")
+    return senha
+
+
+def obter_calendario(pasta: Path, prox: date | None) -> list[date]:
+    arq = pasta / "calendario.xlsx"
+    if not arq.exists():
+        ref = prox or date.today()
+        escrever_calendario(arq, calendario_padrao(ref.year, ref.month))
+        print(f"! calendario.xlsx criado com segunda a sábado de {ref:%m/%Y}. "
+              "Apague os feriados e rode de novo se precisar.")
+    return ler_calendario(arq)
+
+
+def fmt(v: float | None, unidade: str) -> str:
+    if v is None:
+        return "—"
+    if unidade == "R$":
+        return f"R$ {v:,.0f}".replace(",", ".")
+    return f"{v:,.1f} HL".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--pasta", default=".", help="pasta com as bases (padrão: atual)")
+    ap.add_argument("--saida", default="index.html")
+    args = ap.parse_args()
+    pasta = Path(args.pasta)
+
+    arq_vendas = pasta / "base_vendas.csv"
+    vendas = ler_vendas(arq_vendas)
+    produtos = ler_produtos(pasta / "base_produtos.xlsx")
+    metas = ler_metas(pasta / "metas.xlsx")
+    equipe = ler_equipe(pasta / "equipe_de_vendas.xlsx")
+    dias = obter_calendario(pasta, proxima_entrega(vendas))
+    atualizado = datetime.fromtimestamp(arq_vendas.stat().st_mtime)
+
+    dados = montar_dados(vendas, produtos, metas, equipe, dias, atualizado)
+    senha = obter_senha(pasta)
+    arq_salt = pasta / ".painel_salt"
+    if not arq_salt.exists():
+        arq_salt.write_bytes(os.urandom(16))
+    payload = cifrar(dados, senha, salt=arq_salt.read_bytes())
+
+    html = TEMPLATE.read_text(encoding="utf-8")
+    if MARCADOR not in html:
+        sys.exit("Template sem marcador de dados.")
+    Path(args.saida).write_text(html.replace(MARCADOR, json.dumps(payload)), encoding="utf-8")
+
+    pe = dados["proxima_entrega"]
+    print(f"Próxima entrega: {datetime.fromisoformat(pe):%d/%m/%Y}" if pe else "Próxima entrega: —")
+    print(f"Base atualizada em {dados['atualizado_em']} | ritmo esperado {dados['ritmo']:.0%} "
+          f"| {dados['dias_restantes']} dia(s) restante(s)")
+    for nome, k in dados["kpis"].items():
+        pct = f"{k['pct']:.0%}" if k["pct"] is not None else "—"
+        print(f"  {nome:8} {pct:>5}  meta {fmt(k['meta'], k['unidade'])}  real {fmt(k['real'], k['unidade'])}"
+              f"  dia +{fmt(k['dia'], k['unidade'])}  falta {fmt(k['falta'], k['unidade'])}")
+    d = dados["dia"]
+    print(f"  Dia: {fmt(d['rs'], 'R$')} | {fmt(d['hl'], 'HL')} | {d['pedidos']} pedidos | {d['clientes']} clientes")
+    for a in dados["avisos"]:
+        print(f"! {a}")
+    print(f"OK -> {args.saida}")
+
+
+if __name__ == "__main__":
+    main()

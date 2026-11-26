@@ -169,8 +169,10 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
                              "hl_cerveja": float(r.hl_cerveja), "hl_nab": float(r.hl_nab),
                              "rs_mkp": float(r.rs_mkp)})
 
+    col_canal = "tipo_canal_origem" if "tipo_canal_origem" in itens.columns else "canal_origem"
     lista_itens = [{"setor": int(r.cod_setor), "cliente": int(r.cod_cliente), "pedido": int(r.numero_pedido),
                     "produto": r.desc_produto, "marca": r.marca, "categoria": r.categoria,
+                    "canal": getattr(r, col_canal, ""),
                     "qtd": float(r.quant_venda), "hl": float(r.volume_hectolitro),
                     "rs": float(r.valor_liquido_item), "situacao": r.situacao_pedido}
                    for r in itens.itertuples(index=False)]
