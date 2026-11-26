@@ -1,0 +1,89 @@
+# Resumo Ao Vivo — Painel de Vendas
+
+Painel web para a gerência acompanhar, ao longo do dia, o atingimento das metas do mês por
+vendedor, mesa e total: **Cerveja e NAB em HL** e **MKP em R$**. O detalhamento vai até cliente e produto.
+
+A página publicada (`index.html`) é **criptografada**: os dados só aparecem depois de digitar a senha.
+As bases (CSV/Excel) **nunca** vão para o GitHub.
+
+## Instalação (uma vez)
+
+1. Instale o Python 3.11 ou mais novo.
+2. Na pasta do projeto, rode:
+   ```
+   pip install -r requirements.txt
+   ```
+3. Crie o arquivo `senha.txt` com a senha do painel, só a senha, numa linha. Ele não vai para o Git.
+   Se o arquivo não existir, a senha é pedida toda vez que o script rodar.
+
+## Arquivos que ficam na pasta (fora do Git)
+
+| Arquivo | O que é |
+|---|---|
+| `base_vendas.csv` | Exportação do CORA (pedidos ainda não faturados) |
+| `base_produtos.xlsx` | Código, nome, marca e **Tipo Prod** (Cerveja TT, NAB, MKP, NAB e Mkp) |
+| `equipe_de_vendas.xlsx` | Setor, vendedor, gerente, mesa |
+| `metas.xlsx` | Blocos CERVEJA, NAB e MKP com META e REAL (já faturado) por vendedor |
+| `calendario.xlsx` | **Dias de entrega do mês**, coluna `Data`, informados à mão |
+
+Na primeira execução do mês, se `calendario.xlsx` não existir, o script cria um modelo com segunda a
+sábado. Apague os feriados e os dias sem entrega e rode de novo.
+
+## Rotina de atualização
+
+1. Exporte a base de vendas do CORA e salve como `base_vendas.csv` nesta pasta.
+2. Se o REAL faturado mudou, atualize a coluna REAL do `metas.xlsx`.
+3. Rode:
+   ```
+   python gerar.py
+   ```
+   O terminal mostra um resumo (próxima entrega, % de cada KPI e avisos). Confira antes de publicar.
+4. Publique:
+   ```
+   git add index.html
+   git commit -m "Atualiza painel"
+   git push
+   ```
+
+## Regras de cálculo
+
+- Entram só itens de **VENDA**. Trocas, bonificações e remessas ficam fora. Pedidos **cancelados** e **rejeitados** também ficam fora.
+- Só conta a **próxima data de entrega** da base (a menor). Pedidos agendados para datas seguintes não entram.
+- **Projetado = REAL (metas.xlsx) + venda do dia**. % = Projetado ÷ Meta. Falta = Meta − Projetado.
+- **Red Bull** (tipo "NAB e Mkp") conta em NAB (HL) **e** em MKP (R$).
+- **Pedidos bloqueados** contam na venda do dia, mas aparecem em "Pedidos em risco".
+- **Ritmo esperado** = dias do calendário até a próxima entrega ÷ total de dias do calendário.
+  - Verde: % ≥ ritmo.
+  - Amarelo: % ≥ 90% do ritmo.
+  - Vermelho: % abaixo disso.
+
+## Formas de abrir
+
+- **PC / celular:** o link do GitHub Pages. Clique num vendedor para ver os clientes e num cliente para ver os produtos.
+- **TV da sala de vendas:** o link com `?tv` no final (ex.: `https://usuario.github.io/repositorio/?tv`).
+  - Mostra as telas Geral, Mesa A e Mesa B, trocando a cada 30 segundos.
+  - Recarrega a cada 5 minutos para pegar a versão nova.
+  - Lembra a senha, então só pede na primeira vez.
+
+O botão **Sair** apaga a senha lembrada no aparelho.
+
+## Publicar no GitHub Pages (uma vez)
+
+1. Crie um repositório no GitHub e faça o push da branch `main`.
+2. No repositório, vá em **Settings → Pages → Build and deployment → Source: Deploy from a branch**.
+3. Escolha a branch `main` e a pasta `/ (root)`.
+4. O endereço aparece em alguns minutos. Depois de cada push, o GitHub Pages leva de 1 a 2 minutos para atualizar.
+
+> Com o GitHub gratuito, o repositório precisa ser **público** para usar o Pages. Isso é seguro aqui:
+> só vão para o repositório o código e o `index.html` criptografado, e as bases e a senha ficam no seu PC.
+
+## Trocar a senha
+
+Altere `senha.txt`, rode `python gerar.py` e publique. Os aparelhos que tinham a senha lembrada vão
+pedir a nova senha.
+
+## Testes
+
+```
+python -m pytest
+```
