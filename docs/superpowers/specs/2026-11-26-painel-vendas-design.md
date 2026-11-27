@@ -134,3 +134,9 @@ O usuário escolheu a abordagem 1. A 2 fica como evolução futura sem reescreve
 
 - **Faltas:** item de VENDA da próxima entrega com `Situação atend. item = FALTA` não será entregue: **sai da venda do dia** (não soma no projetado) e aparece no quadro "Faltas da próxima entrega" (cliente, vendedor, pedido, produto, qtd, HL, R$) com resumo por produto. A faixa do dia ganha o bloco "Faltas" (R$ e itens). O quadro aparece também na TV.
 - **Vendedores (opção A):** a tabela única dá lugar a **um quadro por meta** (Cerveja HL, NAB HL, MKP R$), lado a lado, cada um com título e cor de identificação próprios. Em cada quadro: totais das mesas no topo, depois os vendedores ordenados do maior para o menor %, cada um com barra (marca do ritmo), % com ícone de status e quanto falta. Clique no vendedor abre clientes (PC/celular). A venda do dia por vendedor passa para o detalhe do vendedor.
+
+## 11. Revisões de 27/11/2026 (aprovadas pelo usuário)
+
+- **Metas extras:** Pontos Force (só o REAL da planilha, sem venda do dia), NAB Zero P2 e Pepsi P2 (HL; venda do dia dos produtos do `volume_P2.xlsx` soma no REAL; falta em pacotes de 0,12 HL, arredondada para cima).
+- **Fora do painel:** venda por marca, venda por canal, pedidos em risco e faltas por produto. Os avisos da base vão para o arquivo local `avisos.txt`.
+- **TV (`?tv`):** uma única tela fixa de resumo, sem rodízio — 6 blocos (% total, chip de status, barra com ritmo, quanto falta e % de cada mesa) e a faixa do dia. Montada em 1920×1080 e escalada ao navegador (Fire Stick/Silk informa ~960×540). Rolagem e teclas de navegação travadas. O detalhe fica no PC/celular.

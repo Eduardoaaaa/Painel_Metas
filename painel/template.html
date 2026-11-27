@@ -134,51 +134,38 @@
   .crumb { color: var(--text-2); font-size: .85rem; margin-bottom: 10px; }
   .crumb a { color: var(--accent); cursor: pointer; text-decoration: underline; }
 
-  /* ---------- TV ---------- */
-  /* TV: a tela é sempre montada em 1920×1080 e depois reduzida/ampliada (transform) para caber
-     no navegador. Assim fica igual no Fire Stick (que informa ~960×540), em TV 4K ou num PC. */
-  html.tv { font-size: 15px; }
-  body.tv { font-size: 20px; overflow: hidden; }
-  body.tv #app { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; max-width: none;
-    padding: 22px 30px; overflow: hidden; transform-origin: 0 0; }
-  /* anula os ajustes de tela pequena (PC/celular) no modo TV */
-  body.tv .cards, body.tv .rank { grid-template-columns: repeat(3, 1fr); }
-  body.tv .strip { grid-template-columns: repeat(6, 1fr); }
-  body.tv header .grow { display: block; }
-  body.tv .tabs { width: auto; }
-  body.tv .rrow, body.tv .rk .cab { grid-template-columns: minmax(0, 1fr) 22% 4.4em 5.8em; row-gap: 0; }
-  body.tv .rrow .nm { grid-column: auto; }
-  body.tv .rk .cab { display: grid; }
-  body.tv .so-pc, body.tv .ctrl { display: none !important; }
-  body.tv .big { font-size: 2.8rem; margin: 2px 0; }
-  /* TV não rola: tudo precisa caber em 1080px */
-  body.tv { --gap: 10px; }
-  body.tv header { margin-bottom: 6px; }
-  body.tv .card { padding: 10px 16px; }
-  body.tv .bar { margin: 6px 0 8px; }
-  body.tv .kv { grid-template-columns: 1fr auto 1fr auto; column-gap: 22px; gap: 2px 22px; font-size: .9rem; }
-  body.tv .tile { padding: 7px 14px; }
-  body.tv .tile strong { font-size: 1.3rem; }
-  body.tv .rk { padding: 8px 12px 4px; }
-  body.tv .rrow { padding: 3px 4px; }
-  body.tv .grid3 .panel { padding: 10px 14px; }
-  body.tv .grid3 td, body.tv .grid3 th { padding: 3px 6px; }
-  /* TV, tela 1: metas principais; tela 2: metas extras */
-  body.tv[data-pag="1"] #extras { display: none; }
-  body.tv[data-pag="2"] .cards, body.tv[data-pag="2"] .strip, body.tv[data-pag="2"] #rank,
-  body.tv[data-pag="2"] .grid3 { display: none; }
-  body.tv[data-pag="2"] .rrow { padding: 13px 6px; font-size: 1.2rem; }
-  body.tv[data-pag="2"] .rk { padding: 14px 16px 8px; }
-  body.tv[data-pag="2"] .rk-tot strong { font-size: 3rem; }
-  body.tv[data-pag="2"] .mbar { height: 16px; }
-  body.tv[data-pag="2"] .rk h2 { font-size: 1.4rem; }
-  body.tv[data-pag="2"] .rrow, body.tv[data-pag="2"] .rk .cab { grid-template-columns: minmax(0, 1fr) 20% 4.6em 5.6em; }
-  body.tv .scroll { max-height: none; overflow: visible; }
-  body.tv tbody tr.click { cursor: default; }
-  body.tv .tabs button { pointer-events: none; }
-  .tvbar { display: none; height: 3px; background: var(--surface-2); margin: -6px 0 10px; border-radius: 3px; overflow: hidden; }
-  body.tv .tvbar { display: block; }
-  .tvbar i { display: block; height: 100%; width: 0; background: var(--accent); }
+  /* ---------- TV: uma única tela fixa de resumo ----------
+     Montada em 1920×1080 e ajustada ao navegador (Fire Stick/Silk informa ~960×540).
+     Sem rolagem: o controle remoto não mexe a tela. */
+  html.tv, body.tv { overflow: hidden; height: 100%; overscroll-behavior: none; touch-action: none; }
+  body.tv #app { display: none !important; }
+  #tv { display: none; }
+  body.tv #tv { display: flex; flex-direction: column; gap: 22px; position: fixed; left: 0; top: 0;
+    width: 1920px; height: 1080px; padding: 28px 40px 32px; transform-origin: 0 0; font-size: 20px; }
+  .tvh { display: flex; align-items: baseline; gap: 44px; }
+  .tvh h1 { margin: 0; font-size: 40px; letter-spacing: .03em; margin-right: auto; }
+  .tvh span { font-size: 24px; color: var(--text-2); }
+  .tvh b { color: var(--text); }
+  .tvgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 22px; }
+  .tvk { background: var(--surface); border: 1px solid var(--line); border-top: 8px solid var(--k);
+    border-radius: 14px; padding: 16px 26px 20px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .tvk h2 { margin: 0; font-size: 32px; display: flex; justify-content: space-between; align-items: baseline; }
+  .tvk h2 small { font-size: 20px; color: var(--muted); font-weight: 400; }
+  .tvk .tvpct { display: flex; align-items: center; gap: 20px; }
+  .tvk .tvpct strong { font-size: 100px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tvk .tvpct .chip { font-size: 22px; padding: 4px 14px; }
+  .tvk .bar { height: 16px; margin: 22px 0 4px; }
+  .tvk .bar > b::after { font-size: 16px; top: -24px; }
+  .tvk .tvfalta { font-size: 30px; color: var(--text-2); }
+  .tvk .tvfalta b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .tvk .tvmesas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: auto; }
+  .tvk .tvmesa { background: var(--surface-2); border-radius: 10px; padding: 8px 16px; font-size: 24px;
+    display: flex; justify-content: space-between; align-items: baseline; color: var(--text-2); }
+  .tvk .tvmesa strong { font-size: 34px; font-variant-numeric: tabular-nums; }
+  .tvdia { display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px; }
+  .tvdia div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 20px;
+    font-size: 20px; color: var(--text-2); }
+  .tvdia strong { display: block; font-size: 38px; color: var(--text); font-variant-numeric: tabular-nums; }
 
   /* ---------- celular ---------- */
   @media (max-width: 1200px) {
@@ -237,7 +224,6 @@
       <button id="btSair" title="Esquecer senha neste aparelho">Sair</button>
     </div>
   </header>
-  <div class="tvbar"><i id="tvProg"></i></div>
 
   <section class="cards" id="cards"></section>
   <section class="strip" id="strip"></section>
@@ -251,6 +237,17 @@
   <section class="grid3">
     <div class="panel"><h2>Faltas da próxima entrega <span class="muted" id="faltasQtd" style="font-weight:400"></span></h2><div id="faltas"></div></div>
   </section>
+</div>
+
+<div id="tv">
+  <header class="tvh">
+    <h1>RESUMO AO VIVO</h1>
+    <span>Próxima entrega <b id="tvEntrega">—</b></span>
+    <span>Base atualizada <b id="tvAtual">—</b></span>
+    <span>Ritmo esperado <b id="tvRitmo">—</b></span>
+  </header>
+  <section class="tvgrid" id="tvGrid"></section>
+  <section class="tvdia" id="tvDia"></section>
 </div>
 
 <div id="det" role="dialog" aria-modal="true">
@@ -275,7 +272,7 @@ const P2 = new Set(["NAB Zero P2", "Pepsi P2"]), HL_PACOTE = 0.12;
 const COL = { Cerveja: "hl_cerveja", NAB: "hl_nab", MKP: "rs_mkp" };
 const params = new URLSearchParams(location.search);
 const TV = params.has("tv");
-let D = null, aba = "GERAL", vendSel = "", pagina = 1;
+let D = null, aba = "GERAL", vendSel = "";
 
 /* ---------------- formatação ---------------- */
 const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
@@ -393,8 +390,8 @@ function entrar(dados) {
   document.getElementById("det").onclick = e => { if (e.target.id === "det") fecharDet(); };
   document.addEventListener("keydown", e => { if (e.key === "Escape") fecharDet(); });
 
+  if (TV) return modoTv();
   render();
-  if (TV) modoTv(abas.map(a => a[0]));
 }
 
 function render() {
@@ -532,37 +529,65 @@ function abrirCliente(setor, cod) {
 }
 
 /* ---------------- modo TV ---------------- */
-/* TV: cada aba tem 2 telas (metas principais e metas extras), 30 s cada. */
-function irTela(t) {
-  aba = t[0]; pagina = t[1];
-  document.body.dataset.pag = pagina;
-  render();
+/* Uma tela fixa: 6 metas (total e % de cada mesa) + números do dia. Sem rodízio. */
+function renderTv() {
+  const feitos = Math.round(D.ritmo * D.dias_mes);
+  document.getElementById("tvEntrega").textContent = fData(D.proxima_entrega);
+  document.getElementById("tvAtual").textContent = D.atualizado_em;
+  document.getElementById("tvRitmo").textContent = `${fPct(D.ritmo)} (dia ${feitos} de ${D.dias_mes})`;
+
+  const vs = D.vendedores, tot = somarKpis(vs), mesas = Object.keys(D.mesas);
+  document.getElementById("tvGrid").innerHTML = TODOS.map(n => {
+    const x = tot[n], s = status(x.pct), un = UN[n];
+    const larg = x.pct == null ? 0 : Math.min(x.pct, 1) * 100;
+    let falta;
+    if (x.falta == null) falta = "Sem meta";
+    else if (x.bateu) falta = `<b class="ok">✓ Meta batida</b>`;
+    else if (P2.has(n)) falta = `Faltam <b>${nf0.format(x.pacotes_falta)}</b> pacotes`;
+    else falta = `Falta <b>${fUn(x.falta, un)}</b>`;
+    const porMesa = mesas.map(m => {
+      const y = somarKpis(vs.filter(v => v.mesa === m))[n], st = status(y.pct);
+      return `<div class="tvmesa"><span>${esc(m.replace(/^MESA/, "Mesa"))}</span><strong class="${st.c}">${st.i} ${fPct(y.pct)}</strong></div>`;
+    }).join("");
+    return `<article class="tvk" style="--k:var(--k-${KID[n]})">
+      <h2>${n} <small>${ROT_UN[un]}${un === "pts" ? " · só o real" : ""}</small></h2>
+      <div class="tvpct"><strong class="${s.c}">${fPct(x.pct)}</strong><span class="chip ${s.c}">${s.i} ${s.t}</span></div>
+      <div class="bar"><i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i>
+        <b style="left:calc(${D.ritmo * 100}% - 1px)" data-l="ritmo ${fPct(D.ritmo)}"></b></div>
+      <div class="tvfalta">${falta}</div>
+      <div class="tvmesas">${porMesa}</div></article>`;
+  }).join("");
+
+  const d = somarDia(vs), fs = D.faltas || [], frs = fs.reduce((a, f) => a + f.rs, 0);
+  const t = [["Faturamento do dia", fRS(d.rs)], ["Volume do dia", fHL(d.hl) + " HL"], ["Pedidos", nf0.format(d.pedidos)],
+             ["Clientes positivados", nf0.format(d.clientes)], ["Ticket médio", fRS(d.ticket)],
+             [`Faltas (${fs.length} ite${fs.length === 1 ? "m" : "ns"})`, `<span class="${fs.length ? "st-critical" : ""}">${fRS(frs)}</span>`]];
+  document.getElementById("tvDia").innerHTML = t.map(([a, b]) => `<div>${a}<strong>${b}</strong></div>`).join("");
 }
-/* Encaixa a tela fixa de 1920×1080 no tamanho real do navegador da TV.
+
+/* Encaixa a tela de 1920×1080 no tamanho real do navegador da TV.
    ?zoom=0.95 reduz um pouco mais (para TVs que cortam as bordas). */
 function ajustarTv() {
-  const app = document.getElementById("app");
+  const tv = document.getElementById("tv");
   const zoom = Math.min(Math.max(parseFloat(params.get("zoom")) || 1, 0.5), 1.5);
   const k = Math.min(innerWidth / 1920, innerHeight / 1080) * zoom;
   const x = Math.max((innerWidth - 1920 * k) / 2, 0), y = Math.max((innerHeight - 1080 * k) / 2, 0);
-  app.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+  tv.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
 }
-function modoTv(abas) {
+
+function modoTv() {
   document.documentElement.classList.add("tv");
   document.body.classList.add("tv");
+  renderTv();
   ajustarTv();
   addEventListener("resize", ajustarTv);
-  const GIRO = 30000, RECARGA = 5 * 60000;
-  const telas = abas.flatMap(a => [[a, 1], [a, 2]]);
-  let i = 0, t0 = Date.now();
-  irTela(telas[0]);
-  const prog = document.getElementById("tvProg");
-  setInterval(() => {
-    const p = (Date.now() - t0) / GIRO;
-    if (p >= 1) { i = (i + 1) % telas.length; t0 = Date.now(); irTela(telas[i]); }
-    prog.style.width = Math.min(p, 1) * 100 + "%";
-  }, 250);
-  setTimeout(() => location.reload(), RECARGA);
+  // trava a tela: setas, espaço e rolagem do controle remoto não movem nada
+  const TECLAS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "PageUp", "PageDown", "Home", "End"];
+  addEventListener("keydown", e => { if (TECLAS.includes(e.key)) e.preventDefault(); }, { passive: false });
+  addEventListener("wheel", e => e.preventDefault(), { passive: false });
+  addEventListener("touchmove", e => e.preventDefault(), { passive: false });
+  addEventListener("scroll", () => scrollTo(0, 0));
+  setTimeout(() => location.reload(), 5 * 60000);  // pega a versão nova publicada
 }
 
 iniciar();

@@ -67,12 +67,12 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
 
 - **PC / celular:** o link do GitHub Pages. Clique num vendedor para ver os clientes e num cliente para ver os produtos.
 - **TV da sala de vendas:** o link com `?tv` no final (ex.: `https://usuario.github.io/repositorio/?tv`).
-  - Mostra Geral, Mesa A e Mesa B, cada uma em 2 telas (metas principais e metas extras), trocando a cada 30 segundos.
-  - Recarrega a cada 5 minutos para pegar a versão nova.
-  - Lembra a senha, então só pede na primeira vez.
-  - A tela é montada em 1920×1080 e se ajusta ao tamanho real da TV. Funciona no Fire TV Stick (navegador Silk), em Smart TV e no PC.
-  - Se a TV cortar as bordas, use `?tv&zoom=0.95` (ou 0.9) para deixar uma margem.
+  - Uma única tela fixa de resumo, sem rodízio: as 6 metas (% total, quanto falta e % de cada mesa) e os números do dia.
+  - O detalhe (vendedores, clientes, produtos, faltas) fica no link normal, no PC ou no celular.
+  - A tela é montada em 1920×1080 e se ajusta à TV. As setas e a rolagem do controle remoto não mexem a tela.
+  - Recarrega a cada 5 minutos para pegar a versão nova e lembra a senha, então só pede na primeira vez.
   - No Fire Stick, abra o link no **Silk** e ative a tela cheia pelo menu do navegador.
+  - Se a TV cortar as bordas, use `?tv&zoom=0.95` (ou 0.9) para deixar uma margem.
 
 O botão **Sair** apaga a senha lembrada no aparelho.
 
