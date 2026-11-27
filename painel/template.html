@@ -138,12 +138,13 @@
      Montada em 1920×1080 e ajustada ao navegador (Fire Stick/Silk informa ~960×540).
      Sem rolagem: o controle remoto não mexe a tela. */
   html.tv, body.tv { overflow: hidden; height: 100%; overscroll-behavior: none; touch-action: none; }
-  body.tv #app { display: none !important; }
+  body.tv-resumo #app { display: none !important; }
   #tv { display: none; }
-  body.tv #tv { display: flex; flex-direction: column; gap: 22px; position: fixed; left: 0; top: 0;
+  body.tv-resumo #tv { display: flex; flex-direction: column; gap: 22px; position: fixed; left: 0; top: 0;
     width: 1920px; height: 1080px; padding: 28px 40px 32px; transform-origin: 0 0; font-size: 20px; }
   .tvh { display: flex; align-items: baseline; gap: 44px; }
-  .tvh h1 { margin: 0; font-size: 40px; letter-spacing: .03em; margin-right: auto; }
+  .tvh h1 { margin: 0; font-size: 40px; letter-spacing: .03em; }
+  .tvh .tvmesa-tit { font-size: 30px; color: var(--text); font-weight: 600; margin-right: auto; }
   .tvh span { font-size: 24px; color: var(--text-2); }
   .tvh b { color: var(--text); }
   .tvgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 22px; }
@@ -166,6 +167,60 @@
   .tvdia div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 20px;
     font-size: 20px; color: var(--text-2); }
   .tvdia strong { display: block; font-size: 38px; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  .tvk .tvmesa.neutro { font-size: 22px; gap: 10px; }
+  .tvk .tvmesa.neutro strong { color: var(--text); font-size: 28px; white-space: nowrap; }
+
+  /* ---------- TV, painel "detalhe por vendedor" (versão anterior) ----------
+     O painel completo montado em 1920×1080, com 2 telas por mesa (metas principais e extras). */
+  body.tv-det { font-size: 20px; }
+  body.tv-det #app { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; max-width: none;
+    padding: 22px 30px; overflow: hidden; transform-origin: 0 0; }
+  body.tv-det .cards, body.tv-det .rank { grid-template-columns: repeat(3, 1fr); }
+  body.tv-det .strip { grid-template-columns: repeat(6, 1fr); }
+  body.tv-det header .grow { display: block; }
+  body.tv-det .tabs { width: auto; }
+  body.tv-det .rrow, body.tv-det .rk .cab { grid-template-columns: minmax(0, 1fr) 22% 4.4em 5.8em; row-gap: 0; }
+  body.tv-det .rrow .nm { grid-column: auto; }
+  body.tv-det .rk .cab { display: grid; }
+  body.tv-det .so-pc, body.tv-det .ctrl { display: none !important; }
+  body.tv-det .big { font-size: 2.8rem; margin: 2px 0; }
+  body.tv-det { --gap: 10px; }
+  body.tv-det header { margin-bottom: 6px; }
+  body.tv-det .card { padding: 10px 16px; }
+  body.tv-det .bar { margin: 6px 0 8px; }
+  body.tv-det .kv { grid-template-columns: 1fr auto 1fr auto; column-gap: 22px; gap: 2px 22px; font-size: .9rem; }
+  body.tv-det .tile { padding: 7px 14px; }
+  body.tv-det .tile strong { font-size: 1.3rem; }
+  body.tv-det .rk { padding: 8px 12px 4px; }
+  body.tv-det .rrow { padding: 3px 4px; }
+  body.tv-det .grid3 .panel { padding: 10px 14px; }
+  body.tv-det .grid3 td, body.tv-det .grid3 th { padding: 3px 6px; }
+  body.tv-det[data-pag="1"] #extras { display: none; }
+  body.tv-det[data-pag="2"] .cards, body.tv-det[data-pag="2"] .strip, body.tv-det[data-pag="2"] #rank,
+  body.tv-det[data-pag="2"] .grid3 { display: none; }
+  body.tv-det[data-pag="2"] .rrow { padding: 13px 6px; font-size: 1.2rem; }
+  body.tv-det[data-pag="2"] .rk { padding: 14px 16px 8px; }
+  body.tv-det[data-pag="2"] .rk-tot strong { font-size: 3rem; }
+  body.tv-det[data-pag="2"] .mbar { height: 16px; }
+  body.tv-det[data-pag="2"] .rk h2 { font-size: 1.4rem; }
+  body.tv-det[data-pag="2"] .rrow, body.tv-det[data-pag="2"] .rk .cab { grid-template-columns: minmax(0, 1fr) 20% 4.6em 5.6em; }
+  body.tv-det .scroll { max-height: none; overflow: visible; }
+  body.tv-det .tabs button { pointer-events: none; }
+  .tvbar { display: none; height: 3px; background: var(--surface-2); margin: -2px 0 8px; border-radius: 3px; overflow: hidden; }
+  body.tv-det .tvbar { display: block; }
+  .tvbar i { display: block; height: 100%; width: 0; background: var(--accent); }
+
+  /* ---------- TV: escolha do painel (aparece ao mexer o cursor do controle) ---------- */
+  #tvSel { display: none; }
+  body.tv #tvSel { display: flex; position: fixed; right: 12px; bottom: 12px; z-index: 40; gap: 14px; flex-wrap: wrap;
+    background: rgba(17,17,16,.94); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px;
+    font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  body.tv #tvSel.vis { opacity: 1; pointer-events: auto; }
+  #tvSel div { display: flex; align-items: center; gap: 6px; }
+  #tvSel span { color: var(--text-2); margin-right: 2px; }
+  #tvSel button { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  #tvSel button.on { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
 
   /* ---------- celular ---------- */
   @media (max-width: 1200px) {
@@ -224,6 +279,7 @@
       <button id="btSair" title="Esquecer senha neste aparelho">Sair</button>
     </div>
   </header>
+  <div class="tvbar"><i id="tvProg"></i></div>
 
   <section class="cards" id="cards"></section>
   <section class="strip" id="strip"></section>
@@ -242,6 +298,7 @@
 <div id="tv">
   <header class="tvh">
     <h1>RESUMO AO VIVO</h1>
+    <span class="tvmesa-tit" id="tvMesa"></span>
     <span>Próxima entrega <b id="tvEntrega">—</b></span>
     <span>Base atualizada <b id="tvAtual">—</b></span>
     <span>Ritmo esperado <b id="tvRitmo">—</b></span>
@@ -249,6 +306,11 @@
   <section class="tvgrid" id="tvGrid"></section>
   <section class="tvdia" id="tvDia"></section>
 </div>
+
+<nav id="tvSel" aria-label="Escolher painel da TV">
+  <div><span>Painel</span><button data-modo="resumo">Resumo</button><button data-modo="detalhe">Detalhe por vendedor</button></div>
+  <div id="tvSelMesa"><span>Mesa</span></div>
+</nav>
 
 <div id="det" role="dialog" aria-modal="true">
   <div class="box">
@@ -272,7 +334,9 @@ const P2 = new Set(["NAB Zero P2", "Pepsi P2"]), HL_PACOTE = 0.12;
 const COL = { Cerveja: "hl_cerveja", NAB: "hl_nab", MKP: "rs_mkp" };
 const params = new URLSearchParams(location.search);
 const TV = params.has("tv");
-let D = null, aba = "GERAL", vendSel = "";
+let D = null, aba = "GERAL", vendSel = "", pagina = 1;
+// ?tv ou ?tv=resumo -> resumo fixo; ?tv=detalhe -> painel com vendedores. &mesa=geral|a|b|rodizio
+const TV_MODO = (params.get("tv") || "").toLowerCase() === "detalhe" ? "detalhe" : "resumo";
 
 /* ---------------- formatação ---------------- */
 const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
@@ -529,14 +593,27 @@ function abrirCliente(setor, cod) {
 }
 
 /* ---------------- modo TV ---------------- */
-/* Uma tela fixa: 6 metas (total e % de cada mesa) + números do dia. Sem rodízio. */
-function renderTv() {
+const nomeMesa = m => m === "GERAL" ? "Geral" : m === "RODIZIO" ? "Rodízio" : m.replace(/^MESA/, "Mesa");
+
+function mesaEscolhida() {
+  const m = (params.get("mesa") || "").toLowerCase();
+  if (!m) return TV_MODO === "detalhe" ? "RODIZIO" : "GERAL";
+  if (m === "geral") return "GERAL";
+  if (m === "rodizio") return "RODIZIO";
+  return Object.keys(D.mesas).find(k => k.toLowerCase() === "mesa " + m || k.toLowerCase() === m) || "GERAL";
+}
+
+/* Resumo: 6 metas (% total, falta e % de cada mesa) + números do dia, da mesa escolhida. */
+function renderTv(mesa) {
   const feitos = Math.round(D.ritmo * D.dias_mes);
   document.getElementById("tvEntrega").textContent = fData(D.proxima_entrega);
   document.getElementById("tvAtual").textContent = D.atualizado_em;
   document.getElementById("tvRitmo").textContent = `${fPct(D.ritmo)} (dia ${feitos} de ${D.dias_mes})`;
+  document.getElementById("tvMesa").textContent =
+    mesa === "GERAL" ? "· Geral" : `· ${nomeMesa(mesa)} (${D.mesas[mesa].gerente})`;
 
-  const vs = D.vendedores, tot = somarKpis(vs), mesas = Object.keys(D.mesas);
+  const vs = mesa === "GERAL" ? D.vendedores : D.vendedores.filter(v => v.mesa === mesa);
+  const tot = somarKpis(vs), mesas = Object.keys(D.mesas);
   document.getElementById("tvGrid").innerHTML = TODOS.map(n => {
     const x = tot[n], s = status(x.pct), un = UN[n];
     const larg = x.pct == null ? 0 : Math.min(x.pct, 1) * 100;
@@ -545,40 +622,79 @@ function renderTv() {
     else if (x.bateu) falta = `<b class="ok">✓ Meta batida</b>`;
     else if (P2.has(n)) falta = `Faltam <b>${nf0.format(x.pacotes_falta)}</b> pacotes`;
     else falta = `Falta <b>${fUn(x.falta, un)}</b>`;
-    const porMesa = mesas.map(m => {
-      const y = somarKpis(vs.filter(v => v.mesa === m))[n], st = status(y.pct);
-      return `<div class="tvmesa"><span>${esc(m.replace(/^MESA/, "Mesa"))}</span><strong class="${st.c}">${st.i} ${fPct(y.pct)}</strong></div>`;
-    }).join("");
+    let rodape;
+    if (mesa === "GERAL") {
+      rodape = mesas.map(m => {
+        const y = somarKpis(D.vendedores.filter(v => v.mesa === m))[n], st = status(y.pct);
+        return `<div class="tvmesa"><span>${esc(nomeMesa(m))}</span><strong class="${st.c}">${st.i} ${fPct(y.pct)}</strong></div>`;
+      }).join("");
+    } else {
+      rodape = `<div class="tvmesa neutro"><span>Meta</span><strong>${fUn(x.meta, un)}</strong></div>` +
+        (un === "pts" ? `<div class="tvmesa neutro"><span>Real</span><strong>${fUn(x.real, un)}</strong></div>`
+                      : `<div class="tvmesa neutro"><span>Dia</span><strong>+ ${fUn(x.dia, un)}</strong></div>`);
+    }
     return `<article class="tvk" style="--k:var(--k-${KID[n]})">
       <h2>${n} <small>${ROT_UN[un]}${un === "pts" ? " · só o real" : ""}</small></h2>
       <div class="tvpct"><strong class="${s.c}">${fPct(x.pct)}</strong><span class="chip ${s.c}">${s.i} ${s.t}</span></div>
       <div class="bar"><i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i>
         <b style="left:calc(${D.ritmo * 100}% - 1px)" data-l="ritmo ${fPct(D.ritmo)}"></b></div>
       <div class="tvfalta">${falta}</div>
-      <div class="tvmesas">${porMesa}</div></article>`;
+      <div class="tvmesas">${rodape}</div></article>`;
   }).join("");
 
-  const d = somarDia(vs), fs = D.faltas || [], frs = fs.reduce((a, f) => a + f.rs, 0);
+  const setores = new Set(vs.map(v => v.setor));
+  const d = somarDia(vs), fs = (D.faltas || []).filter(f => setores.has(f.setor)), frs = fs.reduce((a, f) => a + f.rs, 0);
   const t = [["Faturamento do dia", fRS(d.rs)], ["Volume do dia", fHL(d.hl) + " HL"], ["Pedidos", nf0.format(d.pedidos)],
              ["Clientes positivados", nf0.format(d.clientes)], ["Ticket médio", fRS(d.ticket)],
              [`Faltas (${fs.length} ite${fs.length === 1 ? "m" : "ns"})`, `<span class="${fs.length ? "st-critical" : ""}">${fRS(frs)}</span>`]];
   document.getElementById("tvDia").innerHTML = t.map(([a, b]) => `<div>${a}<strong>${b}</strong></div>`).join("");
 }
 
+/* Detalhe por vendedor: cada mesa tem 2 telas (metas principais e extras). */
+function irTela(t) {
+  aba = t[0]; pagina = t[1];
+  document.body.dataset.pag = pagina;
+  render();
+}
+
 /* Encaixa a tela de 1920×1080 no tamanho real do navegador da TV.
    ?zoom=0.95 reduz um pouco mais (para TVs que cortam as bordas). */
 function ajustarTv() {
-  const tv = document.getElementById("tv");
+  const el = document.getElementById(TV_MODO === "resumo" ? "tv" : "app");
   const zoom = Math.min(Math.max(parseFloat(params.get("zoom")) || 1, 0.5), 1.5);
   const k = Math.min(innerWidth / 1920, innerHeight / 1080) * zoom;
   const x = Math.max((innerWidth - 1920 * k) / 2, 0), y = Math.max((innerHeight - 1080 * k) / 2, 0);
-  tv.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+  el.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+}
+
+/* Barra de escolha (painel e mesa). Fica escondida e aparece quando o cursor do controle se mexe. */
+function montarSeletor(mesa) {
+  const sel = document.getElementById("tvSel"), boxMesa = document.getElementById("tvSelMesa");
+  const opcoes = ["GERAL", ...Object.keys(D.mesas), "RODIZIO"];
+  const param = m => m === "GERAL" ? "geral" : m === "RODIZIO" ? "rodizio" : m.replace(/^MESA\s*/i, "").toLowerCase();
+  boxMesa.innerHTML = `<span>Mesa</span>` + opcoes.map(m =>
+    `<button data-mesa="${esc(param(m))}" class="${m === mesa ? "on" : ""}">${esc(nomeMesa(m))}</button>`).join("");
+  sel.querySelectorAll("[data-modo]").forEach(b => b.classList.toggle("on", b.dataset.modo === TV_MODO));
+  sel.onclick = e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const q = new URLSearchParams(location.search);
+    if (b.dataset.modo) { q.set("tv", b.dataset.modo); q.delete("mesa"); }
+    if (b.dataset.mesa) q.set("mesa", b.dataset.mesa);
+    location.search = q.toString().replace(/=(&|$)/g, "$1");
+  };
+  let t;
+  const mostrar = () => { sel.classList.add("vis"); clearTimeout(t); t = setTimeout(() => sel.classList.remove("vis"), 6000); };
+  addEventListener("mousemove", mostrar);
+  addEventListener("pointerdown", mostrar);
+  mostrar();
 }
 
 function modoTv() {
   document.documentElement.classList.add("tv");
-  document.body.classList.add("tv");
-  renderTv();
+  document.body.classList.add("tv", TV_MODO === "resumo" ? "tv-resumo" : "tv-det");
+  const mesa = mesaEscolhida();
+  montarSeletor(mesa);
   ajustarTv();
   addEventListener("resize", ajustarTv);
   // trava a tela: setas, espaço e rolagem do controle remoto não movem nada
@@ -588,6 +704,25 @@ function modoTv() {
   addEventListener("touchmove", e => e.preventDefault(), { passive: false });
   addEventListener("scroll", () => scrollTo(0, 0));
   setTimeout(() => location.reload(), 5 * 60000);  // pega a versão nova publicada
+
+  const GIRO = 30000;
+  if (TV_MODO === "resumo") {
+    const seq = mesa === "RODIZIO" ? ["GERAL", ...Object.keys(D.mesas)] : [mesa];
+    let i = 0;
+    renderTv(seq[0]);
+    if (seq.length > 1) setInterval(() => { i = (i + 1) % seq.length; renderTv(seq[i]); }, GIRO);
+    return;
+  }
+  const mesas = mesa === "RODIZIO" ? ["GERAL", ...Object.keys(D.mesas)] : [mesa];
+  const telas = mesas.flatMap(a => [[a, 1], [a, 2]]);
+  let i = 0, t0 = Date.now();
+  irTela(telas[0]);
+  const prog = document.getElementById("tvProg");
+  setInterval(() => {
+    const p = (Date.now() - t0) / GIRO;
+    if (p >= 1) { i = (i + 1) % telas.length; t0 = Date.now(); irTela(telas[i]); }
+    prog.style.width = Math.min(p, 1) * 100 + "%";
+  }, 250);
 }
 
 iniciar();
