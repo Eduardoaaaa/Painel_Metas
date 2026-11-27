@@ -70,6 +70,9 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
   - Mostra Geral, Mesa A e Mesa B, cada uma em 2 telas (metas principais e metas extras), trocando a cada 30 segundos.
   - Recarrega a cada 5 minutos para pegar a versão nova.
   - Lembra a senha, então só pede na primeira vez.
+  - A tela é montada em 1920×1080 e se ajusta ao tamanho real da TV. Funciona no Fire TV Stick (navegador Silk), em Smart TV e no PC.
+  - Se a TV cortar as bordas, use `?tv&zoom=0.95` (ou 0.9) para deixar uma margem.
+  - No Fire Stick, abra o link no **Silk** e ative a tela cheia pelo menu do navegador.
 
 O botão **Sair** apaga a senha lembrada no aparelho.
 

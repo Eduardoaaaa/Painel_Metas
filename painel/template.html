@@ -135,8 +135,20 @@
   .crumb a { color: var(--accent); cursor: pointer; text-decoration: underline; }
 
   /* ---------- TV ---------- */
-  body.tv { font-size: clamp(14px, 1.05vw, 26px); }
-  body.tv #app { max-width: none; padding: 1.2vw 1.6vw; }
+  /* TV: a tela é sempre montada em 1920×1080 e depois reduzida/ampliada (transform) para caber
+     no navegador. Assim fica igual no Fire Stick (que informa ~960×540), em TV 4K ou num PC. */
+  html.tv { font-size: 15px; }
+  body.tv { font-size: 20px; overflow: hidden; }
+  body.tv #app { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; max-width: none;
+    padding: 22px 30px; overflow: hidden; transform-origin: 0 0; }
+  /* anula os ajustes de tela pequena (PC/celular) no modo TV */
+  body.tv .cards, body.tv .rank { grid-template-columns: repeat(3, 1fr); }
+  body.tv .strip { grid-template-columns: repeat(6, 1fr); }
+  body.tv header .grow { display: block; }
+  body.tv .tabs { width: auto; }
+  body.tv .rrow, body.tv .rk .cab { grid-template-columns: minmax(0, 1fr) 22% 4.4em 5.8em; row-gap: 0; }
+  body.tv .rrow .nm { grid-column: auto; }
+  body.tv .rk .cab { display: grid; }
   body.tv .so-pc, body.tv .ctrl { display: none !important; }
   body.tv .big { font-size: 2.8rem; margin: 2px 0; }
   /* TV não rola: tudo precisa caber em 1080px */
@@ -526,8 +538,20 @@ function irTela(t) {
   document.body.dataset.pag = pagina;
   render();
 }
+/* Encaixa a tela fixa de 1920×1080 no tamanho real do navegador da TV.
+   ?zoom=0.95 reduz um pouco mais (para TVs que cortam as bordas). */
+function ajustarTv() {
+  const app = document.getElementById("app");
+  const zoom = Math.min(Math.max(parseFloat(params.get("zoom")) || 1, 0.5), 1.5);
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080) * zoom;
+  const x = Math.max((innerWidth - 1920 * k) / 2, 0), y = Math.max((innerHeight - 1080 * k) / 2, 0);
+  app.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+}
 function modoTv(abas) {
+  document.documentElement.classList.add("tv");
   document.body.classList.add("tv");
+  ajustarTv();
+  addEventListener("resize", ajustarTv);
   const GIRO = 30000, RECARGA = 5 * 60000;
   const telas = abas.flatMap(a => [[a, 1], [a, 2]]);
   let i = 0, t0 = Date.now();
