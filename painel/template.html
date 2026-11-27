@@ -129,7 +129,7 @@
   #det .box { position: absolute; right: 0; top: 0; bottom: 0; width: min(900px, 100vw); background: var(--surface);
     border-left: 1px solid var(--line); padding: 18px; overflow: auto; }
   #det .topo { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
-  #det .topo h3 { margin: 0; flex: 1; font-size: 1.1rem; }
+  #det .topo h2 { margin: 0; flex: 1; font-size: 1.1rem; }
   #det .topo button { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
   .crumb { color: var(--text-2); font-size: .85rem; margin-bottom: 10px; }
   .crumb a { color: var(--accent); cursor: pointer; text-decoration: underline; }
@@ -252,7 +252,7 @@
 
 <div id="det" role="dialog" aria-modal="true">
   <div class="box">
-    <div class="topo"><h3 id="detTit"></h3><button id="detFechar">Fechar ✕</button></div>
+    <div class="topo"><h2 id="detTit"></h2><button id="detFechar">Fechar ✕</button></div>
     <div class="crumb" id="detCrumb"></div>
     <div id="detCorpo"></div>
   </div>
