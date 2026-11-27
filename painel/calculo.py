@@ -36,9 +36,16 @@ def _vendas(vendas: pd.DataFrame) -> pd.DataFrame:
     return vendas[vendas["desc_tipo_movimento"].str.upper() == "VENDA"]
 
 
+def _eh_falta(v: pd.DataFrame) -> pd.Series:
+    if "situacao_atend_item" not in v.columns:
+        return pd.Series(False, index=v.index)
+    return v["situacao_atend_item"].fillna("").str.upper() == "FALTA"
+
+
 def _validas(vendas: pd.DataFrame) -> pd.DataFrame:
+    """Vendas que vão ser entregues: sem cancelado/rejeitado e sem item em FALTA."""
     v = _vendas(vendas)
-    return v[~v["situacao_pedido"].str.upper().isin(FORA)]
+    return v[~v["situacao_pedido"].str.upper().isin(FORA) & ~_eh_falta(v)]
 
 
 def proxima_entrega(vendas: pd.DataFrame) -> date | None:
@@ -204,6 +211,19 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
                   "cliente": x.nome_fantasia, "pedido": int(x.numero_pedido), "rs": float(x.valor_liquido_item)}
                  for x in g.sort_values("valor_liquido_item", ascending=False).itertuples(index=False)]
 
+    # itens em falta da próxima entrega (não entram na venda do dia)
+    nomes = {x["setor"]: x["nome"] for x in vendedores}
+    f = v[(v["data_entrega"] == prox) & _eh_falta(v) & ~v["situacao_pedido"].str.upper().isin(FORA)] \
+        if prox else v.iloc[0:0]
+    faltas = [{"setor": int(x.cod_setor), "vendedor": nomes.get(int(x.cod_setor), "Outros"),
+               "cod_cliente": int(x.cod_cliente), "cliente": x.nome_fantasia, "pedido": int(x.numero_pedido),
+               "cod_produto": int(x.cod_produto), "produto": x.desc_produto, "qtd": float(x.quant_venda),
+               "hl": float(x.volume_hectolitro), "rs": float(x.valor_liquido_item)}
+              for x in f.sort_values("valor_liquido_item", ascending=False).itertuples(index=False)]
+    resumo_dia = _resumo_dia(itens)
+    resumo_dia["faltas_rs"] = float(sum(x["rs"] for x in faltas))
+    resumo_dia["faltas_itens"] = len(faltas)
+
     return {
         "atualizado_em": atualizado_em.strftime("%d/%m/%Y %H:%M"),
         "proxima_entrega": prox.isoformat() if prox else None,
@@ -211,7 +231,7 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
         "dias_restantes": restantes,
         "dias_mes": len(dias),
         "kpis": _kpis_grupo(metas, itens_meta, restantes),
-        "dia": _resumo_dia(itens),
+        "dia": resumo_dia,
         "mesas": mesas,
         "vendedores": vendedores,
         "clientes": clientes,
@@ -219,5 +239,6 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
         "marcas": marcas,
         "canais": canais,
         "risco": risco,
+        "faltas": faltas,
         "avisos": avisos,
     }

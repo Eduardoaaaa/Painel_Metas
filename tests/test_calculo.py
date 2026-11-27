@@ -65,6 +65,26 @@ def test_bloqueado_conta_e_vai_para_risco():
     assert [r["tipo"] for r in d["risco"]] == ["BLOQUEADO"]
 
 
+def test_falta_sai_do_dia_e_vai_para_faltas():
+    ok = item(hl=1.0, rs=100.0)
+    falta = item(hl=0.5, rs=80.0, produto=2, pedido=1)
+    falta["situacao_atend_item"] = "FALTA"
+    ok["situacao_atend_item"] = "ATENDIDO"
+    d = dados(ok, falta)
+    assert d["kpis"]["Cerveja"]["dia"] == 1.0 and d["kpis"]["NAB"]["dia"] == 0.0
+    assert d["dia"]["rs"] == 100.0
+    assert len(d["faltas"]) == 1
+    f = d["faltas"][0]
+    assert f["produto"] == "PROD 2" and f["rs"] == 80.0 and f["hl"] == 0.5 and f["setor"] == 101
+    assert f["cliente"] == "CLIENTE 10" and f["pedido"] == 1 and f["vendedor"] == "ANA"
+    assert d["dia"]["faltas_rs"] == 80.0 and d["dia"]["faltas_itens"] == 1
+
+
+def test_sem_coluna_de_atendimento_nao_quebra():
+    d = dados(item(hl=1.0))
+    assert d["faltas"] == [] and d["kpis"]["Cerveja"]["dia"] == 1.0
+
+
 def test_troca_bonificacao_fora():
     d = dados(item(hl=1.0), item(hl=2.0, mov="TROCA"), item(hl=4.0, mov="BONIFICACAO"))
     assert d["kpis"]["Cerveja"]["dia"] == 1.0

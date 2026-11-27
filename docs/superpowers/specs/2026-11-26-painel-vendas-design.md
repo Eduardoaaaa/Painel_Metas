@@ -129,3 +129,8 @@ O usuário escolheu a abordagem 1. A 2 fica como evolução futura sem reescreve
 
 - A estrutura exata do JSON, a organização do JS/CSS dentro do template e os detalhes visuais (fontes, espaçamentos), desde que sigam o layout da seção 5.
 - O número de iterações do PBKDF2, desde que a abertura no celular continue abaixo de cerca de 2 segundos.
+
+## 10. Revisão de 27/11/2026 (aprovada pelo usuário)
+
+- **Faltas:** item de VENDA da próxima entrega com `Situação atend. item = FALTA` não será entregue: **sai da venda do dia** (não soma no projetado) e aparece no quadro "Faltas da próxima entrega" (cliente, vendedor, pedido, produto, qtd, HL, R$) com resumo por produto. A faixa do dia ganha o bloco "Faltas" (R$ e itens). O quadro aparece também na TV.
+- **Vendedores (opção A):** a tabela única dá lugar a **um quadro por meta** (Cerveja HL, NAB HL, MKP R$), lado a lado, cada um com título e cor de identificação próprios. Em cada quadro: totais das mesas no topo, depois os vendedores ordenados do maior para o menor %, cada um com barra (marca do ritmo), % com ícone de status e quanto falta. Clique no vendedor abre clientes (PC/celular). A venda do dia por vendedor passa para o detalhe do vendedor.
