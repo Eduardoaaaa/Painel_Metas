@@ -75,7 +75,7 @@
   .tile strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 
   .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: var(--gap); margin-bottom: var(--gap); }
-  .grid3 { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: var(--gap); margin-bottom: var(--gap); align-items: start; }
+  .grid3 { display: grid; grid-template-columns: 1fr; gap: var(--gap); margin-bottom: var(--gap); align-items: start; }
 
   /* ---------- quadros por meta (vendedores) ---------- */
   .rank { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); margin-bottom: var(--gap); }
@@ -100,14 +100,12 @@
   .rrow.mesa .mbar { background: var(--line); }
   .mbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; max-width: 100%; min-width: 2px; }
   .mbar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .85; }
-  .falta-prod { margin-top: 12px; }
   .extras-tit { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
   .extras-tit h2 { margin: 0; font-size: 1.1rem; }
   .rk-tot { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 6px; }
   .rk-tot strong { font-size: 2rem; font-variant-numeric: tabular-nums; }
   .rk-tot span.sec { font-size: .85rem; }
   .ok { color: var(--good); font-weight: 600; }
-  .falta-prod h3 { margin: 0 0 6px; font-size: .85rem; color: var(--text-2); font-weight: 600; }
   .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; overflow: hidden; }
   .panel h2 { margin: 0 0 10px; font-size: 1rem; }
 
@@ -124,12 +122,6 @@
   td .pct { font-weight: 700; }
   .scroll { max-height: 560px; overflow: auto; }
 
-  .hbar { display: grid; grid-template-columns: minmax(80px, 36%) 1fr auto; gap: 6px 10px; align-items: center; font-size: .9rem; }
-  .hbar .t { height: 12px; background: var(--surface-2); border-radius: 0 4px 4px 0; }
-  .hbar .t i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
-  .hbar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
-
-  .avisos { margin: 0; padding-left: 18px; color: var(--warning); font-size: .9rem; }
   .vazio { color: var(--muted); font-size: .9rem; }
 
   /* ---------- detalhe (drill-down) ---------- */
@@ -159,7 +151,6 @@
   body.tv .rrow { padding: 3px 4px; }
   body.tv .grid3 .panel { padding: 10px 14px; }
   body.tv .grid3 td, body.tv .grid3 th { padding: 3px 6px; }
-  body.tv .hbar { gap: 3px 10px; }
   /* TV, tela 1: metas principais; tela 2: metas extras */
   body.tv[data-pag="1"] #extras { display: none; }
   body.tv[data-pag="2"] .cards, body.tv[data-pag="2"] .strip, body.tv[data-pag="2"] #rank,
@@ -179,13 +170,11 @@
 
   /* ---------- celular ---------- */
   @media (max-width: 1200px) {
-    .rank, .grid3 { grid-template-columns: 1fr 1fr; }
-    .grid3 > :first-child { grid-column: span 2; }
+    .rank { grid-template-columns: 1fr 1fr; }
     .strip { grid-template-columns: repeat(3, 1fr); }
   }
   @media (max-width: 900px) {
-    .cards, .grid2, .rank, .grid3 { grid-template-columns: 1fr; }
-    .grid3 > :first-child { grid-column: auto; }
+    .cards, .grid2, .rank { grid-template-columns: 1fr; }
     .strip { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 700px) {
@@ -249,16 +238,6 @@
 
   <section class="grid3">
     <div class="panel"><h2>Faltas da próxima entrega <span class="muted" id="faltasQtd" style="font-weight:400"></span></h2><div id="faltas"></div></div>
-    <div class="panel"><h2>Venda do dia por marca (R$)</h2><div id="marcas"></div></div>
-    <div class="panel"><h2>Venda do dia por canal (R$)</h2><div id="canais"></div></div>
-  </section>
-
-  <section class="grid2 so-pc">
-    <div class="panel">
-      <h2>Pedidos em risco (próxima entrega)</h2>
-      <div class="scroll" style="max-height:320px"><table class="resp" id="tRisco"></table></div>
-    </div>
-    <div class="panel"><h2>Avisos da base</h2><div id="avisos"></div></div>
   </section>
 </div>
 
@@ -421,13 +400,6 @@ function render() {
   renderRank("rank", vs, KPIS, false);
   renderRank("rank2", vs, EXTRAS, true);
   renderFaltas(fs);
-  const itens = D.itens.filter(i => setores.has(i.setor));
-  renderBarras("marcas", agrupar(itens, "marca"), TV ? 7 : 10);
-  renderBarras("canais", agrupar(itens, "canal"), 6);
-  renderRisco(D.risco.filter(r => setores.has(r.setor) || (aba === "GERAL" && !vendSel)));
-  const av = document.getElementById("avisos");
-  av.innerHTML = D.avisos.length ? `<ul class="avisos">${D.avisos.map(a => `<li>${esc(a)}</li>`).join("")}</ul>`
-                                 : `<div class="vazio">Nenhum aviso. Base consistente.</div>`;
 }
 
 function renderCards(k) {
@@ -510,41 +482,7 @@ function renderFaltas(fs) {
       <td data-l="Qtd" class="num">${nf0.format(f.qtd)}</td><td data-l="R$" class="num st-critical">${fRS2(f.rs)}</td></tr>`).join("") +
     `</tbody></table></div>`;
   if (fs.length > lim) h += `<div class="vazio" style="margin-top:6px">+ ${fs.length - lim} item(ns)</div>`;
-  const porProd = new Map();
-  for (const f of fs) {
-    const p = porProd.get(f.produto) || { produto: f.produto, itens: 0, qtd: 0, rs: 0, clientes: new Set() };
-    p.itens++; p.qtd += f.qtd; p.rs += f.rs; p.clientes.add(f.cod_cliente); porProd.set(f.produto, p);
-  }
-  h += `<div class="falta-prod so-pc"><h3>Por produto</h3><table class="resp"><thead><tr><th>Produto</th><th>Clientes</th><th>Qtd</th><th>R$</th></tr></thead><tbody>` +
-    [...porProd.values()].sort((a, b) => b.rs - a.rs).map(p => `<tr><td style="white-space:normal">${esc(p.produto)}</td>
-      <td data-l="Clientes" class="num">${p.clientes.size}</td><td data-l="Qtd" class="num">${nf0.format(p.qtd)}</td>
-      <td data-l="R$" class="num">${fRS2(p.rs)}</td></tr>`).join("") + `</tbody></table></div>`;
   el.innerHTML = h;
-}
-
-function agrupar(itens, campo) {
-  const m = new Map();
-  for (const i of itens) m.set(i[campo], (m.get(i[campo]) || 0) + i.rs);
-  return [...m].map(([k, rs]) => ({ k, rs })).sort((a, b) => b.rs - a.rs);
-}
-function renderBarras(id, lista, max) {
-  const el = document.getElementById(id);
-  if (!lista.length) { el.innerHTML = `<div class="vazio">Sem vendas.</div>`; return; }
-  const top = lista.slice(0, max), resto = lista.slice(max).reduce((a, x) => a + x.rs, 0);
-  if (resto > 0) top.push({ k: "Outros", rs: resto });
-  const mx = Math.max(...top.map(x => x.rs));
-  el.innerHTML = `<div class="hbar">${top.map(x => `<span title="${esc(x.k)}">${esc(x.k)}</span>
-    <div class="t" title="${esc(x.k)}: ${fRS(x.rs)}"><i style="width:${mx ? x.rs / mx * 100 : 0}%"></i></div>
-    <span class="v">${fRS(x.rs)}</span>`).join("")}</div>`;
-}
-
-function renderRisco(lista) {
-  const t = document.getElementById("tRisco");
-  if (!lista.length) { t.innerHTML = `<tbody><tr><td class="vazio">Nenhum pedido bloqueado, cancelado ou rejeitado.</td></tr></tbody>`; return; }
-  const rot = { BLOQUEADO: "Bloqueado (conta no dia)", CANCELADO: "Cancelado", REJEITADO: "Rejeitado" };
-  t.innerHTML = `<thead><tr><th>Cliente</th><th>Situação</th><th>Setor</th><th>Pedido</th><th>R$</th></tr></thead><tbody>` +
-    lista.map(r => `<tr><td>${esc(r.cliente)}</td><td data-l="Situação" class="${r.tipo === "BLOQUEADO" ? "st-warning" : "st-critical"}">${rot[r.tipo] || r.tipo}</td>
-      <td data-l="Setor">${r.setor}</td><td data-l="Pedido">${r.pedido}</td><td data-l="R$" class="num">${fRS2(r.rs)}</td></tr>`).join("") + "</tbody>";
 }
 
 /* ---------------- drill-down ---------------- */

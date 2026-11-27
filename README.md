@@ -39,6 +39,8 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
    python gerar.py
    ```
    O terminal mostra um resumo (próxima entrega, % de cada KPI e avisos). Confira antes de publicar.
+   Os avisos da base (produtos sem cadastro, setores sem meta etc.) ficam no arquivo local `avisos.txt`.
+   Esse arquivo não vai para o Git.
 4. Publique:
    ```
    git add index.html

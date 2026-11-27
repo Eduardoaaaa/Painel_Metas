@@ -18,6 +18,8 @@ from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_m
                           ler_vendas)
 
 MARCADOR = "/*__PAYLOAD__*/null"
+# dados que não aparecem no painel: não vão para a página publicada
+FORA_DO_PAINEL = ("marcas", "canais", "risco", "avisos")
 TEMPLATE = Path(__file__).parent / "painel" / "template.html"
 
 
@@ -77,7 +79,14 @@ def main() -> None:
     arq_salt = pasta / ".painel_salt"
     if not arq_salt.exists():
         arq_salt.write_bytes(os.urandom(16))
-    payload = cifrar(dados, senha, salt=arq_salt.read_bytes())
+    publico = {k: v for k, v in dados.items() if k not in FORA_DO_PAINEL}
+    payload = cifrar(publico, senha, salt=arq_salt.read_bytes())
+
+    arq_avisos = pasta / "avisos.txt"
+    linhas = [f"Avisos da base - gerado em {datetime.now():%d/%m/%Y %H:%M}",
+              f"Base de vendas: {dados['atualizado_em']}", ""]
+    linhas += [f"- {a}" for a in dados["avisos"]] or ["Nenhum aviso. Base consistente."]
+    arq_avisos.write_text("\n".join(linhas) + "\n", encoding="utf-8")
 
     html = TEMPLATE.read_text(encoding="utf-8")
     if MARCADOR not in html:
@@ -98,6 +107,7 @@ def main() -> None:
     print(f"  Dia: {fmt(d['rs'], 'R$')} | {fmt(d['hl'], 'HL')} | {d['pedidos']} pedidos | {d['clientes']} clientes")
     for a in dados["avisos"]:
         print(f"! {a}")
+    print(f"Avisos salvos em {arq_avisos}")
     print(f"OK -> {args.saida}")
 
 
