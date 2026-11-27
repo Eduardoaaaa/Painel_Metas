@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
-KPIS = ("CERVEJA", "NAB", "MKP")
+KPIS = ("CERVEJA", "NAB", "MKP", "FORCE")
 
 
 def normalizar(nome: str) -> str:
@@ -61,39 +61,105 @@ def ler_produtos(caminho: str | Path) -> pd.DataFrame:
     return p[["cod", "nom_prod", "nome_marca", "tipo_prod"]].drop_duplicates("cod")
 
 
+def _num(x) -> float:
+    v = pd.to_numeric(x, errors="coerce")
+    return 0.0 if pd.isna(v) else float(v)
+
+
+def _txt(x) -> str:
+    return "" if pd.isna(x) else str(x).strip()
+
+
+def _kpi_lateral(titulo: str) -> str | None:
+    t = titulo.upper()
+    if "NAB ZERO" in t:
+        return "NAB_ZERO"
+    if "PEPSI" in t:
+        return "PEPSI_P2"
+    return None
+
+
 def ler_metas(caminho: str | Path) -> pd.DataFrame:
+    """Blocos verticais (KPI na coluna 'KPI': CERVEJA, NAB, MKP, FORCE) e blocos laterais
+    (NAB ZERO P2 e PEPSI P2, identificados pelo título acima da coluna META)."""
     bruto = pd.read_excel(caminho, header=None)
     linhas = []
     for i in range(len(bruto)):
         linha = bruto.iloc[i]
-        col_kpi = next((j for j, x in enumerate(linha) if str(x).strip().upper() == "KPI"), None)
+        col_kpi = next((j for j, x in enumerate(linha) if _txt(x).upper() == "KPI"), None)
         if col_kpi is None:
             continue
-        cab = {normalizar(x): j for j, x in enumerate(linha) if pd.notna(x)}
-        kpi = None
+        nomes = [normalizar(x) if pd.notna(x) else "" for x in linha]
+
+        def primeiro(nome, depois=-1):
+            return next((j for j in range(depois + 1, len(nomes)) if nomes[j] == nome), None)
+
+        principal = {k: primeiro(k) for k in ("cod", "nome", "mesa", "nivel_rn", "gerente", "meta", "real")}
+
+        # linhas de dados deste cabeçalho
+        dados = []
         for k in range(i + 1, len(bruto)):
             dado = bruto.iloc[k]
-            if str(dado.iloc[col_kpi]).strip().upper() == "KPI":
+            if _txt(dado.iloc[col_kpi]).upper() == "KPI":
                 break
-            if pd.notna(dado.iloc[col_kpi]):
-                kpi = str(dado.iloc[col_kpi]).strip().upper()
-            cod = pd.to_numeric(dado.iloc[cab["cod"]], errors="coerce")
-            if pd.isna(cod) or kpi not in KPIS:
-                if pd.isna(cod) and k > i + 1:
+            dados.append(dado)
+
+        kpi = None
+        for dado in dados:
+            if _txt(dado.iloc[col_kpi]):
+                kpi = _txt(dado.iloc[col_kpi]).upper()
+            cod = pd.to_numeric(dado.iloc[principal["cod"]], errors="coerce")
+            if pd.isna(cod):
+                if kpi:
                     break
                 continue
+            if kpi not in KPIS:
+                continue
             linhas.append({
-                "kpi": kpi,
-                "cod": int(cod),
-                "nome": str(dado.iloc[cab["nome"]]).strip(),
-                "mesa": str(dado.iloc[cab["mesa"]]).strip().upper(),
-                "nivel": str(dado.iloc[cab["nivel_rn"]]).strip() if "nivel_rn" in cab else "",
-                "gerente": str(dado.iloc[cab["gerente"]]).strip().title(),
-                "meta": float(pd.to_numeric(dado.iloc[cab["meta"]], errors="coerce") or 0.0),
-                "real": float(pd.to_numeric(dado.iloc[cab["real"]], errors="coerce") or 0.0)
-                if "real" in cab else 0.0,
+                "kpi": kpi, "cod": int(cod), "nome": _txt(dado.iloc[principal["nome"]]),
+                "mesa": _txt(dado.iloc[principal["mesa"]]).upper(),
+                "nivel": _txt(dado.iloc[principal["nivel_rn"]]) if principal["nivel_rn"] is not None else "",
+                "gerente": _txt(dado.iloc[principal["gerente"]]).title(),
+                "meta": _num(dado.iloc[principal["meta"]]),
+                "real": _num(dado.iloc[principal["real"]]) if principal["real"] is not None else 0.0,
             })
-    return pd.DataFrame(linhas, columns=["kpi", "cod", "nome", "mesa", "nivel", "gerente", "meta", "real"])
+
+        # blocos laterais: cada META depois da principal, com título na linha de cima
+        for j in [j for j, n in enumerate(nomes) if n == "meta" and j != principal["meta"]]:
+            kpi_lat = _kpi_lateral(_txt(bruto.iat[i - 1, j])) if i > 0 else None
+            if not kpi_lat:
+                continue
+            c_cod = max((c for c in range(j) if nomes[c] == "cod"), default=None)
+            c_nome, c_mesa, c_real = primeiro("nome", c_cod), primeiro("mesa", c_cod), primeiro("real", j)
+            for dado in dados:
+                cod = pd.to_numeric(dado.iloc[c_cod], errors="coerce")
+                if pd.isna(cod):
+                    break
+                linhas.append({"kpi": kpi_lat, "cod": int(cod), "nome": _txt(dado.iloc[c_nome]),
+                               "mesa": _txt(dado.iloc[c_mesa]).upper(), "nivel": "", "gerente": "",
+                               "meta": _num(dado.iloc[j]), "real": _num(dado.iloc[c_real])})
+
+    m = pd.DataFrame(linhas, columns=["kpi", "cod", "nome", "mesa", "nivel", "gerente", "meta", "real"])
+    # completa gerente/mesa/nome dos blocos laterais pelo primeiro bloco do vendedor
+    base = m[m["gerente"] != ""].drop_duplicates("cod").set_index("cod")
+    for col in ("gerente", "nivel", "mesa", "nome"):
+        falta = (m[col] == "") & m["cod"].isin(base.index)
+        m.loc[falta, col] = m.loc[falta, "cod"].map(base[col])
+    return m
+
+
+def ler_p2(caminho: str | Path) -> pd.DataFrame:
+    """Produtos de NAB Zero P2 e Pepsi P2 (coluna 'Embal 13' do volume_P2.xlsx)."""
+    p = pd.read_excel(caminho)
+    p.columns = [normalizar(c) for c in p.columns]
+    col = next(c for c in p.columns if c.startswith("embal"))
+    grupos = {"NAB ZERO": "NAB_ZERO", "PEPSI P2": "PEPSI_P2"}
+    p["grupo"] = p[col].astype(str).str.strip().str.upper().map(grupos)
+    p = p.dropna(subset=["cod", "grupo"])
+    p["cod"] = pd.to_numeric(p["cod"], errors="coerce")
+    p = p.dropna(subset=["cod"])
+    p["cod"] = p["cod"].astype(int)
+    return p[["cod", "grupo"]].drop_duplicates("cod").reset_index(drop=True)
 
 
 def ler_equipe(caminho: str | Path) -> pd.DataFrame:

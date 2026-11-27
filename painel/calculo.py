@@ -2,13 +2,19 @@
 from __future__ import annotations
 
 import calendar
+import math
 from datetime import date, datetime
 
 import pandas as pd
 
-KPI_NOMES = {"CERVEJA": "Cerveja", "NAB": "NAB", "MKP": "MKP"}
-KPI_COLUNA = {"Cerveja": "hl_cerveja", "NAB": "hl_nab", "MKP": "rs_mkp"}
-KPI_UNIDADE = {"Cerveja": "HL", "NAB": "HL", "MKP": "R$"}
+KPI_NOMES = {"CERVEJA": "Cerveja", "NAB": "NAB", "MKP": "MKP",
+             "FORCE": "Force", "NAB_ZERO": "NAB Zero P2", "PEPSI_P2": "Pepsi P2"}
+# Force não tem coluna: mostra só o REAL da planilha (sem venda do dia)
+KPI_COLUNA = {"Cerveja": "hl_cerveja", "NAB": "hl_nab", "MKP": "rs_mkp", "Force": None,
+              "NAB Zero P2": "hl_nab_zero", "Pepsi P2": "hl_pepsi_p2"}
+KPI_UNIDADE = {"Cerveja": "HL", "NAB": "HL", "MKP": "R$", "Force": "pts", "NAB Zero P2": "HL", "Pepsi P2": "HL"}
+HL_POR_PACOTE = 0.12  # caixa C/6 de 2L
+KPIS_P2 = {"NAB Zero P2", "Pepsi P2"}
 FORA = {"CANCELADO", "REJEITADO"}
 RISCO = {"BLOQUEADO", "CANCELADO", "REJEITADO"}
 MARCAS_RED_BULL = {"red bull", "redbull"}
@@ -54,8 +60,9 @@ def proxima_entrega(vendas: pd.DataFrame) -> date | None:
     return min(datas) if len(datas) else None
 
 
-def _classificar(df: pd.DataFrame, produtos: pd.DataFrame) -> pd.DataFrame:
+def _classificar(df: pd.DataFrame, produtos: pd.DataFrame, p2: pd.DataFrame | None = None) -> pd.DataFrame:
     m = df.merge(produtos, how="left", left_on="cod_produto", right_on="cod")
+    grupo_p2 = m["cod_produto"].map(dict(zip(p2["cod"], p2["grupo"]))) if p2 is not None and len(p2)         else pd.Series(None, index=m.index, dtype=object)
     tipo = m["tipo_prod"].fillna("").str.strip().str.lower()
     marca = m["nome_marca"].fillna("").str.strip().str.lower()
     m["red_bull"] = (tipo == "nab e mkp") | marca.isin(MARCAS_RED_BULL)
@@ -67,6 +74,8 @@ def _classificar(df: pd.DataFrame, produtos: pd.DataFrame) -> pd.DataFrame:
     m["hl_cerveja"] = hl.where(cerveja, 0.0)
     m["hl_nab"] = hl.where(nab, 0.0)
     m["rs_mkp"] = rs.where(mkp, 0.0)
+    m["hl_nab_zero"] = hl.where(grupo_p2 == "NAB_ZERO", 0.0)
+    m["hl_pepsi_p2"] = hl.where(grupo_p2 == "PEPSI_P2", 0.0)
     m["categoria"] = None
     m.loc[cerveja, "categoria"] = "Cerveja"
     m.loc[tipo == "nab", "categoria"] = "NAB"
@@ -76,24 +85,35 @@ def _classificar(df: pd.DataFrame, produtos: pd.DataFrame) -> pd.DataFrame:
     return m
 
 
-def itens_do_dia(vendas: pd.DataFrame, produtos: pd.DataFrame) -> pd.DataFrame:
+def itens_do_dia(vendas: pd.DataFrame, produtos: pd.DataFrame, p2: pd.DataFrame | None = None) -> pd.DataFrame:
     prox = proxima_entrega(vendas)
     v = _validas(vendas)
     v = v[v["data_entrega"] == prox] if prox else v.iloc[0:0]
-    return _classificar(v, produtos)
+    return _classificar(v, produtos, p2)
 
 
 # ---------------------------------------------------------------- KPIs
 def _kpi(nome: str, meta: float | None, real: float | None, dia: float, restantes: int) -> dict:
+    if KPI_COLUNA[nome] is None:
+        dia = 0.0
     if meta is None:
         return {"meta": None, "real": None, "dia": dia, "projetado": None, "pct": None,
-                "falta": None, "necessario_dia": None, "unidade": KPI_UNIDADE[nome]}
+                "falta": None, "necessario_dia": None, "unidade": KPI_UNIDADE[nome],
+                "bateu": None, "pacotes_falta": None}
     projetado = (real or 0.0) + dia
     falta = max(meta - projetado, 0.0)
+    if falta < 1e-9:
+        falta = 0.0
     return {"meta": meta, "real": real, "dia": dia, "projetado": projetado,
             "pct": projetado / meta if meta else None, "falta": falta,
             "necessario_dia": falta / restantes if restantes else None,
-            "unidade": KPI_UNIDADE[nome]}
+            "unidade": KPI_UNIDADE[nome], "bateu": projetado >= meta - 1e-9,
+            "pacotes_falta": math.ceil(falta / HL_POR_PACOTE - 1e-9) if nome in KPIS_P2 else None}
+
+
+def _dia(itens: pd.DataFrame, nome: str) -> float:
+    col = KPI_COLUNA[nome]
+    return float(itens[col].sum()) if col and col in itens.columns else 0.0
 
 
 def _resumo_dia(itens: pd.DataFrame) -> dict:
@@ -107,16 +127,19 @@ def _kpis_grupo(metas: pd.DataFrame, itens: pd.DataFrame, restantes: int) -> dic
     out = {}
     for kpi_planilha, nome in KPI_NOMES.items():
         m = metas[metas["kpi"] == kpi_planilha]
-        dia = float(itens[KPI_COLUNA[nome]].sum())
-        out[nome] = _kpi(nome, float(m["meta"].sum()), float(m["real"].sum()), dia, restantes)
+        if not len(m):
+            out[nome] = _kpi(nome, None, None, _dia(itens, nome), restantes)
+            continue
+        out[nome] = _kpi(nome, float(m["meta"].sum()), float(m["real"].sum()), _dia(itens, nome), restantes)
     return out
 
 
 def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFrame,
-                 equipe: pd.DataFrame, dias: list[date], atualizado_em: datetime) -> dict:
+                 equipe: pd.DataFrame, dias: list[date], atualizado_em: datetime,
+                 p2: pd.DataFrame | None = None) -> dict:
     avisos: list[str] = []
     prox = proxima_entrega(vendas)
-    itens = itens_do_dia(vendas, produtos)
+    itens = itens_do_dia(vendas, produtos, p2)
     if prox is None:
         avisos.append("Base sem pedidos para a próxima entrega: venda do dia considerada zero.")
         ref = max(dias) if dias else date.today()
@@ -153,7 +176,7 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
             nome = str(e["dono"]) if e else "Outros"
             mesa = str(e["mesa"]) if e else "OUTROS"
             gerente = str(e["gerente"]) if e else "—"
-            kpis = {n: _kpi(n, None, None, float(it[KPI_COLUNA[n]].sum()), restantes) for n in KPI_UNIDADE}
+            kpis = {n: _kpi(n, None, None, _dia(it, n), restantes) for n in KPI_UNIDADE}
         vendedores.append({"setor": int(setor), "nome": nome, "mesa": mesa, "gerente": gerente,
                            "kpis": kpis, "dia": _resumo_dia(it)})
 

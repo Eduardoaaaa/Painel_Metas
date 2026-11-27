@@ -14,7 +14,7 @@ from pathlib import Path
 
 from painel.calculo import calendario_padrao, montar_dados, proxima_entrega
 from painel.cripto import cifrar
-from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_metas, ler_produtos,
+from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_metas, ler_p2, ler_produtos,
                           ler_vendas)
 
 MARCADOR = "/*__PAYLOAD__*/null"
@@ -48,6 +48,8 @@ def fmt(v: float | None, unidade: str) -> str:
         return "—"
     if unidade == "R$":
         return f"R$ {v:,.0f}".replace(",", ".")
+    if unidade == "pts":
+        return f"{v:,.0f} pts".replace(",", ".")
     return f"{v:,.1f} HL".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
@@ -63,10 +65,14 @@ def main() -> None:
     produtos = ler_produtos(pasta / "base_produtos.xlsx")
     metas = ler_metas(pasta / "metas.xlsx")
     equipe = ler_equipe(pasta / "equipe_de_vendas.xlsx")
+    arq_p2 = pasta / "volume_P2.xlsx"
+    p2 = ler_p2(arq_p2) if arq_p2.exists() else None
+    if p2 is None:
+        print("! volume_P2.xlsx não encontrado: NAB Zero P2 e Pepsi P2 ficam sem a venda do dia.")
     dias = obter_calendario(pasta, proxima_entrega(vendas))
     atualizado = datetime.fromtimestamp(arq_vendas.stat().st_mtime)
 
-    dados = montar_dados(vendas, produtos, metas, equipe, dias, atualizado)
+    dados = montar_dados(vendas, produtos, metas, equipe, dias, atualizado, p2=p2)
     senha = obter_senha(pasta)
     arq_salt = pasta / ".painel_salt"
     if not arq_salt.exists():
@@ -84,7 +90,9 @@ def main() -> None:
           f"| {dados['dias_restantes']} dia(s) restante(s)")
     for nome, k in dados["kpis"].items():
         pct = f"{k['pct']:.0%}" if k["pct"] is not None else "—"
-        print(f"  {nome:8} {pct:>5}  meta {fmt(k['meta'], k['unidade'])}  real {fmt(k['real'], k['unidade'])}"
+        if k["meta"] is None:
+            continue
+        print(f"  {nome:11} {pct:>5}  meta {fmt(k['meta'], k['unidade'])}  real {fmt(k['real'], k['unidade'])}"
               f"  dia +{fmt(k['dia'], k['unidade'])}  falta {fmt(k['falta'], k['unidade'])}")
     d = dados["dia"]
     print(f"  Dia: {fmt(d['rs'], 'R$')} | {fmt(d['hl'], 'HL')} | {d['pedidos']} pedidos | {d['clientes']} clientes")

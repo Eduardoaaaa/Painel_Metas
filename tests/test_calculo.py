@@ -180,3 +180,53 @@ def test_resumo_do_dia_e_drilldown():
     assert len([i for i in d["itens"] if i["cliente"] == 10]) == 2
     assert d["itens"][0]["canal"] == "B2B_APP"
     assert d["proxima_entrega"] == "2026-11-27"
+
+
+P2 = pd.DataFrame([{"cod": 2, "grupo": "NAB_ZERO"}, {"cod": 6, "grupo": "PEPSI_P2"}])
+PROD_P2 = pd.concat([PRODUTOS, pd.DataFrame([{"cod": 6, "nom_prod": "Pepsi 2L", "nome_marca": "Pepsi",
+                                               "tipo_prod": "NAB"}])], ignore_index=True)
+METAS_EXTRA = pd.concat([METAS, pd.DataFrame([
+    {"kpi": "NAB_ZERO", "cod": 101, "nome": "ANA", "mesa": "MESA A", "nivel": "", "gerente": "Daniel",
+     "meta": 14.76, "real": 9.12},
+    {"kpi": "PEPSI_P2", "cod": 101, "nome": "ANA", "mesa": "MESA A", "nivel": "", "gerente": "Daniel",
+     "meta": 14.67, "real": 13.83},
+    {"kpi": "FORCE", "cod": 101, "nome": "ANA", "mesa": "MESA A", "nivel": "", "gerente": "Daniel",
+     "meta": 100000.0, "real": 48585.0},
+])], ignore_index=True)
+
+
+def dados_extra(*itens):
+    return montar_dados(vendas(*itens), PROD_P2, METAS_EXTRA, EQUIPE, DIAS_NOV, datetime(2026, 11, 26), p2=P2)
+
+
+def test_p2_soma_volume_do_dia_e_pacotes():
+    d = dados_extra(item(produto=2, hl=0.24), item(produto=6, hl=0.12), item(produto=1, hl=1.0))
+    ana = next(x for x in d["vendedores"] if x["setor"] == 101)["kpis"]
+    z, p = ana["NAB Zero P2"], ana["Pepsi P2"]
+    assert z["dia"] == pytest.approx(0.24) and z["projetado"] == pytest.approx(9.36)
+    assert z["falta"] == pytest.approx(5.40) and z["pacotes_falta"] == 45 and z["bateu"] is False
+    assert p["dia"] == pytest.approx(0.12) and p["pacotes_falta"] == 6 and p["unidade"] == "HL"
+    assert ana["NAB"]["dia"] == pytest.approx(0.36)  # P2 continua contando no NAB
+
+
+def test_pacotes_arredonda_para_cima_e_bateu():
+    d = dados_extra(item(produto=6, hl=0.85))
+    p = next(x for x in d["vendedores"] if x["setor"] == 101)["kpis"]["Pepsi P2"]
+    assert p["bateu"] is True and p["falta"] == 0.0 and p["pacotes_falta"] == 0
+    d = dados_extra(item(produto=6, hl=0.80))
+    p = next(x for x in d["vendedores"] if x["setor"] == 101)["kpis"]["Pepsi P2"]
+    assert p["falta"] == pytest.approx(0.04) and p["pacotes_falta"] == 1
+
+
+def test_force_mostra_so_o_real():
+    d = dados_extra(item(produto=1, hl=1.0, rs=5000.0))
+    f = next(x for x in d["vendedores"] if x["setor"] == 101)["kpis"]["Force"]
+    assert f["dia"] == 0.0 and f["projetado"] == 48585.0 and f["unidade"] == "pts"
+    assert f["pct"] == pytest.approx(0.48585)
+    assert d["kpis"]["Force"]["meta"] == 100000.0
+
+
+def test_vendedor_sem_meta_extra_fica_sem_meta():
+    d = dados_extra(item(setor=201, produto=1))
+    beto = next(x for x in d["vendedores"] if x["setor"] == 201)["kpis"]
+    assert beto["Force"]["meta"] is None and beto["Pepsi P2"]["pct"] is None

@@ -23,7 +23,8 @@ As bases (CSV/Excel) **nunca** vão para o GitHub.
 | `base_vendas.csv` | Exportação do CORA (pedidos ainda não faturados) |
 | `base_produtos.xlsx` | Código, nome, marca e **Tipo Prod** (Cerveja TT, NAB, MKP, NAB e Mkp) |
 | `equipe_de_vendas.xlsx` | Setor, vendedor, gerente, mesa |
-| `metas.xlsx` | Blocos CERVEJA, NAB e MKP com META e REAL (já faturado) por vendedor |
+| `metas.xlsx` | Blocos CERVEJA, NAB, MKP e FORCE com META e REAL (já faturado) por vendedor, mais os blocos laterais VOLUME DE NAB ZERO P2 e VOLUME DE PEPSI P2 |
+| `volume_P2.xlsx` | Produtos de cada grupo P2 (coluna `Embal 13`: NAB ZERO, PEPSI P2) |
 | `calendario.xlsx` | **Dias de entrega do mês**, coluna `Data`, informados à mão |
 
 Na primeira execução do mês, se `calendario.xlsx` não existir, o script cria um modelo com segunda a
@@ -52,6 +53,9 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
 - **Projetado = REAL (metas.xlsx) + venda do dia**. % = Projetado ÷ Meta. Falta = Meta − Projetado.
 - **Red Bull** (tipo "NAB e Mkp") conta em NAB (HL) **e** em MKP (R$).
 - **Pedidos bloqueados** contam na venda do dia, mas aparecem em "Pedidos em risco".
+- **Itens em FALTA** (Situação atend. item) saem da venda do dia e aparecem em "Faltas da próxima entrega".
+- **Pontos Force:** mostra só o REAL da planilha, sem somar a venda do dia.
+- **NAB Zero P2 e Pepsi P2:** em HL. A venda do dia dos produtos do `volume_P2.xlsx` soma no REAL. A falta aparece em pacotes (1 pacote = 0,12 HL, arredondado para cima) ou como "✓ bateu".
 - **Ritmo esperado** = dias do calendário até a próxima entrega ÷ total de dias do calendário.
   - Verde: % ≥ ritmo.
   - Amarelo: % ≥ 90% do ritmo.
@@ -61,7 +65,7 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
 
 - **PC / celular:** o link do GitHub Pages. Clique num vendedor para ver os clientes e num cliente para ver os produtos.
 - **TV da sala de vendas:** o link com `?tv` no final (ex.: `https://usuario.github.io/repositorio/?tv`).
-  - Mostra as telas Geral, Mesa A e Mesa B, trocando a cada 30 segundos.
+  - Mostra Geral, Mesa A e Mesa B, cada uma em 2 telas (metas principais e metas extras), trocando a cada 30 segundos.
   - Recarrega a cada 5 minutos para pegar a versão nova.
   - Lembra a senha, então só pede na primeira vez.
 

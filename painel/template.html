@@ -12,7 +12,8 @@
     --text: #f0efec; --text-2: #c3c2b7; --muted: #8d8c84;
     --accent: #3987e5; --accent-soft: #1c5cab;
     --good: #0ca30c; --warning: #fab219; --critical: #e66767;
-    --k-Cerveja: #3987e5; --k-NAB: #9085e9; --k-MKP: #199e70;
+    --k-cerveja: #3987e5; --k-nab: #9085e9; --k-mkp: #199e70;
+    --k-force: #d95926; --k-zero: #d55181; --k-pepsi: #c98500;
     --radius: 10px; --gap: 14px;
     font-size: 15px;
   }
@@ -83,7 +84,7 @@
   .rk h2 { margin: 0 0 2px; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
   .rk h2 .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--k); }
   .rk h2 small { margin-left: auto; color: var(--text-2); font-weight: 400; font-size: .8rem; }
-  .rk .cab, .rrow { display: grid; grid-template-columns: minmax(0, 1fr) 30% 4.4em 6.2em; gap: 10px; align-items: center; }
+  .rk .cab, .rrow { display: grid; grid-template-columns: minmax(0, 1fr) 22% 4.4em 5.8em; gap: 10px; align-items: center; }
   .rk .cab { color: var(--muted); font-size: .75rem; padding: 6px 4px 4px; border-bottom: 1px solid var(--line); }
   .rk .cab span:nth-child(n+3) { text-align: right; }
   .rrow { padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: .92rem; }
@@ -100,6 +101,12 @@
   .mbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; max-width: 100%; min-width: 2px; }
   .mbar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .85; }
   .falta-prod { margin-top: 12px; }
+  .extras-tit { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
+  .extras-tit h2 { margin: 0; font-size: 1.1rem; }
+  .rk-tot { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 6px; }
+  .rk-tot strong { font-size: 2rem; font-variant-numeric: tabular-nums; }
+  .rk-tot span.sec { font-size: .85rem; }
+  .ok { color: var(--good); font-weight: 600; }
   .falta-prod h3 { margin: 0 0 6px; font-size: .85rem; color: var(--text-2); font-weight: 600; }
   .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; overflow: hidden; }
   .panel h2 { margin: 0 0 10px; font-size: 1rem; }
@@ -153,6 +160,16 @@
   body.tv .grid3 .panel { padding: 10px 14px; }
   body.tv .grid3 td, body.tv .grid3 th { padding: 3px 6px; }
   body.tv .hbar { gap: 3px 10px; }
+  /* TV, tela 1: metas principais; tela 2: metas extras */
+  body.tv[data-pag="1"] #extras { display: none; }
+  body.tv[data-pag="2"] .cards, body.tv[data-pag="2"] .strip, body.tv[data-pag="2"] #rank,
+  body.tv[data-pag="2"] .grid3 { display: none; }
+  body.tv[data-pag="2"] .rrow { padding: 13px 6px; font-size: 1.2rem; }
+  body.tv[data-pag="2"] .rk { padding: 14px 16px 8px; }
+  body.tv[data-pag="2"] .rk-tot strong { font-size: 3rem; }
+  body.tv[data-pag="2"] .mbar { height: 16px; }
+  body.tv[data-pag="2"] .rk h2 { font-size: 1.4rem; }
+  body.tv[data-pag="2"] .rrow, body.tv[data-pag="2"] .rk .cab { grid-template-columns: minmax(0, 1fr) 20% 4.6em 5.6em; }
   body.tv .scroll { max-height: none; overflow: visible; }
   body.tv tbody tr.click { cursor: default; }
   body.tv .tabs button { pointer-events: none; }
@@ -225,6 +242,10 @@
   <section class="strip" id="strip"></section>
 
   <section class="rank" id="rank"></section>
+  <section id="extras">
+    <div class="extras-tit"><h2>Metas extras</h2><span class="muted">Pontos Force: só o real da planilha · NAB Zero P2 e Pepsi P2 em HL, falta em pacotes (0,12 HL)</span></div>
+    <div class="rank" id="rank2"></div>
+  </section>
 
   <section class="grid3">
     <div class="panel"><h2>Faltas da próxima entrega <span class="muted" id="faltasQtd" style="font-weight:400"></span></h2><div id="faltas"></div></div>
@@ -254,10 +275,16 @@
 const PAYLOAD = /*__PAYLOAD__*/null;
 const CHAVE_LS = "resumo_ao_vivo_chave";
 const KPIS = ["Cerveja", "NAB", "MKP"];
+const EXTRAS = ["Force", "NAB Zero P2", "Pepsi P2"];
+const TODOS = [...KPIS, ...EXTRAS];
+const UN = { Cerveja: "HL", NAB: "HL", MKP: "R$", Force: "pts", "NAB Zero P2": "HL", "Pepsi P2": "HL" };
+const KID = { Cerveja: "cerveja", NAB: "nab", MKP: "mkp", Force: "force", "NAB Zero P2": "zero", "Pepsi P2": "pepsi" };
+const ROT_UN = { HL: "Volume HL", "R$": "Faturamento R$", pts: "Pontos" };
+const P2 = new Set(["NAB Zero P2", "Pepsi P2"]), HL_PACOTE = 0.12;
 const COL = { Cerveja: "hl_cerveja", NAB: "hl_nab", MKP: "rs_mkp" };
 const params = new URLSearchParams(location.search);
 const TV = params.has("tv");
-let D = null, aba = "GERAL", vendSel = "";
+let D = null, aba = "GERAL", vendSel = "", pagina = 1;
 
 /* ---------------- formatação ---------------- */
 const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
@@ -267,7 +294,14 @@ const fRS = v => v == null ? "—" : "R$ " + nf0.format(v);
 const fRS2 = v => v == null ? "—" : "R$ " + nf2.format(v);
 const fHL = v => v == null ? "—" : nf1.format(v);
 const fPct = v => v == null ? "—" : nf0.format(v * 100) + "%";
-const fUn = (v, un) => un === "R$" ? fRS(v) : (v == null ? "—" : fHL(v) + " HL");
+const fUn = (v, un) => v == null ? "—" : un === "R$" ? fRS(v) : un === "pts" ? nf0.format(v) + " pts" : fHL(v) + " HL";
+function fFalta(x, n) {
+  if (x.falta == null) return "—";
+  if (x.bateu) return `<span class="ok">✓ bateu</span>`;
+  if (P2.has(n)) return `${nf0.format(x.pacotes_falta)} pac.`;
+  const un = UN[n];
+  return un === "R$" ? fRS(x.falta) : un === "pts" ? nf0.format(x.falta) : fHL(x.falta);
+}
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fData = iso => iso ? iso.split("-").reverse().join("/") : "—";
 
@@ -321,19 +355,22 @@ async function iniciar() {
 function vendedoresDaAba() {
   return D.vendedores.filter(v => (aba === "GERAL" || v.mesa === aba) && (!vendSel || String(v.setor) === vendSel));
 }
-function kpi(meta, real, dia) {
-  if (meta == null) return { meta: null, real: null, dia, projetado: null, pct: null, falta: null, necessario_dia: null };
-  const projetado = real + dia, falta = Math.max(meta - projetado, 0);
-  return { meta, real, dia, projetado, pct: meta ? projetado / meta : null, falta,
+function kpi(n, meta, real, dia) {
+  if (meta == null) return { meta: null, real: null, dia, projetado: null, pct: null, falta: null, necessario_dia: null, bateu: null };
+  const projetado = real + dia;
+  let falta = Math.max(meta - projetado, 0);
+  if (falta < 1e-9) falta = 0;
+  return { meta, real, dia, projetado, pct: meta ? projetado / meta : null, falta, bateu: falta === 0,
+           pacotes_falta: P2.has(n) ? Math.ceil(falta / HL_PACOTE - 1e-9) : null,
            necessario_dia: D.dias_restantes ? falta / D.dias_restantes : null };
 }
 function somarKpis(vs) {
   const out = {};
-  for (const n of KPIS) {
-    const c = vs.filter(v => v.kpis[n].meta != null);
-    out[n] = kpi(c.reduce((a, v) => a + v.kpis[n].meta, 0), c.reduce((a, v) => a + v.kpis[n].real, 0),
-                 c.reduce((a, v) => a + v.kpis[n].dia, 0));
-    out[n].unidade = n === "MKP" ? "R$" : "HL";
+  for (const n of TODOS) {
+    const c = vs.filter(v => v.kpis[n] && v.kpis[n].meta != null);
+    out[n] = c.length ? kpi(n, c.reduce((a, v) => a + v.kpis[n].meta, 0), c.reduce((a, v) => a + v.kpis[n].real, 0),
+                            c.reduce((a, v) => a + v.kpis[n].dia, 0)) : kpi(n, null, null, 0);
+    out[n].unidade = UN[n];
   }
   return out;
 }
@@ -381,7 +418,8 @@ function render() {
   renderCards(somarKpis(vs));
   const fs = (D.faltas || []).filter(f => setores.has(f.setor));
   renderStrip(somarDia(vs), fs);
-  renderRank(vs);
+  renderRank("rank", vs, KPIS, false);
+  renderRank("rank2", vs, EXTRAS, true);
   renderFaltas(fs);
   const itens = D.itens.filter(i => setores.has(i.setor));
   renderBarras("marcas", agrupar(itens, "marca"), TV ? 7 : 10);
@@ -396,8 +434,8 @@ function renderCards(k) {
   document.getElementById("cards").innerHTML = KPIS.map(n => {
     const x = k[n], s = status(x.pct), un = x.unidade;
     const larg = x.pct == null ? 0 : Math.min(x.pct, 1) * 100;
-    return `<article class="card" style="border-top:4px solid var(--k-${n})">
-      <h2><span><i class="kdot" style="background:var(--k-${n})"></i>${n}</span> <small>${un === "R$" ? "Faturamento R$" : "Volume HL"}</small></h2>
+    return `<article class="card" style="border-top:4px solid var(--k-${KID[n]})">
+      <h2><span><i class="kdot" style="background:var(--k-${KID[n]})"></i>${n}</span> <small>${un === "R$" ? "Faturamento R$" : "Volume HL"}</small></h2>
       <div class="big num">${fPct(x.pct)} <span class="chip ${s.c}">${s.i} ${s.t}</span></div>
       <div class="bar" title="Atingido ${fPct(x.pct)} · ritmo esperado ${fPct(D.ritmo)}">
         <i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i>
@@ -423,37 +461,42 @@ function renderStrip(d, fs) {
 }
 
 /* Um quadro por meta: mesas no topo, vendedores do maior para o menor %. */
-function linhaRank(nome, x, un, attrs, cls) {
+function linhaRank(nome, x, n, attrs, cls) {
   const s = status(x.pct), larg = x.pct == null ? 0 : Math.min(x.pct, 1) * 100;
-  const falta = un === "R$" ? fRS(x.falta) : (x.falta == null ? "—" : fHL(x.falta));
   return `<div class="rrow ${cls}" ${attrs}>
     <span class="nm">${nome}</span>
     <div class="mbar" title="${fPct(x.pct)} da meta · ritmo esperado ${fPct(D.ritmo)}">
       <i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i><b style="left:calc(${D.ritmo * 100}% - 1px)"></b></div>
     <span class="p ${s.c}">${s.i} ${fPct(x.pct)}</span>
-    <span class="f">${falta}</span></div>`;
+    <span class="f">${fFalta(x, n)}</span></div>`;
 }
-function renderRank(vs) {
-  const comMeta = vs.filter(v => v.kpis.Cerveja.meta != null);
-  const mesas = [...new Set(comMeta.map(v => v.mesa))];
-  document.getElementById("rank").innerHTML = KPIS.map(n => {
-    const un = n === "MKP" ? "R$" : "HL";
-    let h = `<article class="rk" style="--k:var(--k-${n})">
-      <h2><i class="dot"></i>${n} <small>${un === "R$" ? "Faturamento R$" : "Volume HL"}</small></h2>
-      <div class="cab"><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span><span>Atingido × ritmo</span><span>%</span><span>Falta</span></div>`;
+function renderRank(id, vs, lista, comTotal) {
+  const tot = somarKpis(vs);
+  document.getElementById(id).innerHTML = lista.map(n => {
+    const comMeta = vs.filter(v => v.kpis[n] && v.kpis[n].meta != null);
+    const mesas = [...new Set(comMeta.map(v => v.mesa))];
+    let h = `<article class="rk" style="--k:var(--k-${KID[n]})">
+      <h2><i class="dot"></i>${n} <small>${ROT_UN[UN[n]]}</small></h2>`;
+    if (comTotal) {
+      const x = tot[n], st = status(x.pct);
+      h += `<div class="rk-tot"><strong>${fPct(x.pct)}</strong><span class="chip ${st.c}">${st.i} ${st.t}</span>
+        <span class="sec">${fUn(x.projetado, UN[n])} de ${fUn(x.meta, UN[n])}${UN[n] === "pts" ? "" : ` · dia + ${fUn(x.dia, UN[n])}`}</span></div>`;
+    }
+    if (!comMeta.length) return h + `<div class="vazio">Sem meta na planilha.</div></article>`;
+    h += `<div class="cab"><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span><span>Atingido × ritmo</span><span>%</span><span>${P2.has(n) ? "Faltam" : "Falta"}</span></div>`;
     if (!vendSel) {
       for (const m of mesas) {
         const gv = comMeta.filter(v => v.mesa === m);
-        h += linhaRank(`${esc(m.replace(/^MESA/, "Mesa"))} <small>${esc(gv[0].gerente)}</small>`, somarKpis(gv)[n], un, "", "mesa");
+        h += linhaRank(`${esc(m.replace(/^MESA/, "Mesa"))} <small>${esc(gv[0].gerente)}</small>`, somarKpis(gv)[n], n, "", "mesa");
       }
       h += `<div class="sep"></div>`;
     }
     const ord = [...comMeta].sort((a, b) => (b.kpis[n].pct ?? -1) - (a.kpis[n].pct ?? -1));
-    h += ord.map(v => linhaRank(`<small>${v.setor}</small>${esc(v.nome)}`, v.kpis[n], un,
+    h += ord.map(v => linhaRank(`<small>${v.setor}</small>${esc(v.nome)}`, v.kpis[n], n,
                                `data-s="${v.setor}" title="${esc(v.nome)} · ${esc(v.mesa)}"`, TV ? "" : "click")).join("");
     return h + `</article>`;
   }).join("");
-  if (!TV) document.querySelectorAll("#rank .rrow.click").forEach(e => e.onclick = () => abrirVendedor(+e.dataset.s));
+  if (!TV) document.querySelectorAll(`#${id} .rrow.click`).forEach(e => e.onclick = () => abrirVendedor(+e.dataset.s));
 }
 
 function renderFaltas(fs) {
@@ -523,7 +566,7 @@ function abrirVendedor(setor) {
       <td data-l="Total HL" class="num">${fHL(c.hl)}</td><td data-l="Total R$" class="num">${fRS(c.rs)}</td></tr>`).join("") + "</tbody></table>"
     : `<div class="vazio">Sem pedidos para a próxima entrega.</div>`;
   abrirDet(`${v.setor} · ${v.nome}`, `${esc(v.mesa)} · ${esc(v.gerente)} · Dia: <b>${fRS(v.dia.rs)}</b> · <b>${fHL(v.dia.hl)} HL</b> · ${v.dia.pedidos} pedido(s) · ${cs.length} cliente(s)` +
-    KPIS.map(n => { const x = v.kpis[n]; return x.pct == null ? "" : ` · ${n} <b class="${status(x.pct).c}">${fPct(x.pct)}</b>`; }).join(""), corpo);
+    TODOS.map(n => { const x = v.kpis[n]; return !x || x.pct == null ? "" : ` · ${n} <b class="${status(x.pct).c}">${fPct(x.pct)}</b>`; }).join(""), corpo);
   document.querySelectorAll("#detCorpo tr.click").forEach(e => e.onclick = () => abrirCliente(setor, +e.dataset.c));
 }
 function abrirCliente(setor, cod) {
@@ -539,14 +582,22 @@ function abrirCliente(setor, cod) {
 }
 
 /* ---------------- modo TV ---------------- */
+/* TV: cada aba tem 2 telas (metas principais e metas extras), 30 s cada. */
+function irTela(t) {
+  aba = t[0]; pagina = t[1];
+  document.body.dataset.pag = pagina;
+  render();
+}
 function modoTv(abas) {
   document.body.classList.add("tv");
   const GIRO = 30000, RECARGA = 5 * 60000;
+  const telas = abas.flatMap(a => [[a, 1], [a, 2]]);
   let i = 0, t0 = Date.now();
+  irTela(telas[0]);
   const prog = document.getElementById("tvProg");
   setInterval(() => {
     const p = (Date.now() - t0) / GIRO;
-    if (p >= 1) { i = (i + 1) % abas.length; aba = abas[i]; t0 = Date.now(); render(); }
+    if (p >= 1) { i = (i + 1) % telas.length; t0 = Date.now(); irTela(telas[i]); }
     prog.style.width = Math.min(p, 1) * 100 + "%";
   }, 250);
   setTimeout(() => location.reload(), RECARGA);
