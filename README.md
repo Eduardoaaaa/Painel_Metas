@@ -75,7 +75,10 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
   | `?tv&mesa=rodizio` | Resumo alternando Geral → Mesa A → Mesa B a cada 30 s |
   | `?tv=detalhe` | **Detalhe por vendedor** (o painel anterior), em rodízio: Geral, Mesa A e Mesa B, cada uma com metas principais e metas extras, 30 s por tela |
   | `?tv=detalhe&mesa=a` | Detalhe por vendedor só da Mesa A (alterna metas principais e extras) |
+  | `?tv=detalhe&mesa=b&tela=principais` | Detalhe da Mesa B **parado** nas metas principais (não troca a cada 30 s) |
+  | `?tv=detalhe&mesa=b&tela=extras` | Detalhe da Mesa B **parado** nas metas extras |
 
+  - Na barra de escolha, o painel de detalhe tem também **Tela: Alternar a cada 30 s / Fixa: metas principais / Fixa: metas extras**.
   - A escolha fica no link, então depois de cada recarga (a cada 5 minutos) a TV continua no mesmo painel.
   - A tela é montada em 1920×1080 e se ajusta à TV. As setas e a rolagem do controle remoto não mexem a tela.
   - No Fire Stick, abra o link no **Silk** e ative a tela cheia pelo menu do navegador.

@@ -310,6 +310,7 @@
 <nav id="tvSel" aria-label="Escolher painel da TV">
   <div><span>Painel</span><button data-modo="resumo">Resumo</button><button data-modo="detalhe">Detalhe por vendedor</button></div>
   <div id="tvSelMesa"><span>Mesa</span></div>
+  <div id="tvSelTela"><span>Tela</span><button data-tela="alternar">Alternar a cada 30 s</button><button data-tela="principais">Fixa: metas principais</button><button data-tela="extras">Fixa: metas extras</button></div>
 </nav>
 
 <div id="det" role="dialog" aria-modal="true">
@@ -337,6 +338,8 @@ const TV = params.has("tv");
 let D = null, aba = "GERAL", vendSel = "", pagina = 1;
 // ?tv ou ?tv=resumo -> resumo fixo; ?tv=detalhe -> painel com vendedores. &mesa=geral|a|b|rodizio
 const TV_MODO = (params.get("tv") || "").toLowerCase() === "detalhe" ? "detalhe" : "resumo";
+// detalhe: &tela=principais|extras deixa a tela parada; sem o parâmetro alterna a cada 30 s
+const TV_TELA = { principais: 1, extras: 2 }[(params.get("tela") || "").toLowerCase()] || 0;
 
 /* ---------------- formatação ---------------- */
 const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
@@ -675,12 +678,16 @@ function montarSeletor(mesa) {
   boxMesa.innerHTML = `<span>Mesa</span>` + opcoes.map(m =>
     `<button data-mesa="${esc(param(m))}" class="${m === mesa ? "on" : ""}">${esc(nomeMesa(m))}</button>`).join("");
   sel.querySelectorAll("[data-modo]").forEach(b => b.classList.toggle("on", b.dataset.modo === TV_MODO));
+  const telaAtual = ["alternar", "principais", "extras"][TV_TELA];
+  sel.querySelectorAll("[data-tela]").forEach(b => b.classList.toggle("on", b.dataset.tela === telaAtual));
+  document.getElementById("tvSelTela").style.display = TV_MODO === "detalhe" ? "" : "none";
   sel.onclick = e => {
     const b = e.target.closest("button");
     if (!b) return;
     const q = new URLSearchParams(location.search);
-    if (b.dataset.modo) { q.set("tv", b.dataset.modo); q.delete("mesa"); }
+    if (b.dataset.modo) { q.set("tv", b.dataset.modo); q.delete("mesa"); q.delete("tela"); }
     if (b.dataset.mesa) q.set("mesa", b.dataset.mesa);
+    if (b.dataset.tela) { if (b.dataset.tela === "alternar") q.delete("tela"); else q.set("tela", b.dataset.tela); }
     location.search = q.toString().replace(/=(&|$)/g, "$1");
   };
   let t;
@@ -714,10 +721,14 @@ function modoTv() {
     return;
   }
   const mesas = mesa === "RODIZIO" ? ["GERAL", ...Object.keys(D.mesas)] : [mesa];
-  const telas = mesas.flatMap(a => [[a, 1], [a, 2]]);
+  const telas = mesas.flatMap(a => TV_TELA ? [[a, TV_TELA]] : [[a, 1], [a, 2]]);
   let i = 0, t0 = Date.now();
   irTela(telas[0]);
   const prog = document.getElementById("tvProg");
+  if (telas.length === 1) {  // mesa e tela fixas: nada muda, sem barra de progresso
+    document.querySelector(".tvbar").style.visibility = "hidden";
+    return;
+  }
   setInterval(() => {
     const p = (Date.now() - t0) / GIRO;
     if (p >= 1) { i = (i + 1) % telas.length; t0 = Date.now(); irTela(telas[i]); }
