@@ -8,7 +8,7 @@
 <style>
   :root {
     color-scheme: dark;
-    --bg: #111110; --surface: #1a1a19; --surface-2: #232321; --line: #33332f;
+    --bg: #111110; --surface: #1a1a19; --surface-2: #232321; --line: #33332f; --line-2: #44443f;
     --text: #f0efec; --text-2: #c3c2b7; --muted: #8d8c84;
     --accent: #3987e5; --accent-soft: #1c5cab;
     --good: #0ca30c; --warning: #fab219; --critical: #e66767;
@@ -84,16 +84,21 @@
   .rk h2 { margin: 0 0 2px; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
   .rk h2 .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--k); }
   .rk h2 small { margin-left: auto; color: var(--text-2); font-weight: 400; font-size: .8rem; }
-  .rk .cab, .rrow { display: grid; grid-template-columns: minmax(0, 1fr) 13% 4.2em 5.2em 5.2em 5.6em; gap: 8px; align-items: center; }
+  .rk .cab, .rrow { display: grid; grid-template-columns: minmax(0, 1fr) 13% 4rem 4.8rem 4.8rem 5rem; gap: 0; align-items: stretch; }
+  .rk .cab > *, .rrow > * { padding: 0 8px; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .rk .cab > :nth-child(n+2), .rrow > :nth-child(n+2) { border-left: 1px solid var(--line-2); }
+  .rk .cab > :first-child { padding-left: 0; justify-content: flex-start; }
+  .rrow > .nm { display: block; align-self: center; padding-left: 0; text-align: left; }
+  .rrow .bw { padding: 0 10px; }
+  .rrow .bw .mbar { width: 100%; }
   .rk .cab { color: var(--muted); font-size: .75rem; padding: 6px 4px 4px; border-bottom: 1px solid var(--line); }
-  .rk .cab span:nth-child(n+3) { text-align: right; }
   .rrow { padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: .92rem; }
   .rrow:last-child { border-bottom: 0; }
   .rrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rrow .nm small { color: var(--muted); margin-right: 6px; font-variant-numeric: tabular-nums; }
-  .rrow .p { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .rrow .v { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .rrow .f { text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rrow .p { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rrow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rrow .f { color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .rrow.mesa { background: var(--surface-2); border-radius: 6px; border-bottom: 0; margin-bottom: 3px; font-weight: 600; }
   .rk .sep { height: 6px; }
   .rrow.click { cursor: pointer; } .rrow.click:hover { background: var(--surface-2); }
@@ -181,7 +186,7 @@
   body.tv-det .strip { grid-template-columns: repeat(6, 1fr); }
   body.tv-det header .grow { display: block; }
   body.tv-det .tabs { width: auto; }
-  body.tv-det .rrow, body.tv-det .rk .cab { grid-template-columns: minmax(0, 1fr) 13% 4.2em 5.2em 5.2em 5.6em; row-gap: 0; }
+  body.tv-det .rrow, body.tv-det .rk .cab { grid-template-columns: minmax(0, 1fr) 13% 4rem 4.8rem 4.8rem 5rem; row-gap: 0; }
   body.tv-det .rrow .nm { grid-column: auto; }
   body.tv-det .rk .cab { display: grid; }
   body.tv-det .so-pc, body.tv-det .ctrl { display: none !important; }
@@ -200,12 +205,12 @@
   body.tv-det[data-pag="1"] #extras { display: none; }
   body.tv-det[data-pag="2"] .cards, body.tv-det[data-pag="2"] .strip, body.tv-det[data-pag="2"] #rank,
   body.tv-det[data-pag="2"] .grid3 { display: none; }
-  body.tv-det[data-pag="2"] .rrow { padding: 13px 6px; font-size: 1.05rem; }
+  body.tv-det[data-pag="2"] .rrow { padding: 13px 4px; font-size: 1.05rem; }
   body.tv-det[data-pag="2"] .rk { padding: 14px 16px 8px; }
   body.tv-det[data-pag="2"] .rk-tot strong { font-size: 3rem; }
   body.tv-det[data-pag="2"] .mbar { height: 16px; }
   body.tv-det[data-pag="2"] .rk h2 { font-size: 1.4rem; }
-  body.tv-det[data-pag="2"] .rrow, body.tv-det[data-pag="2"] .rk .cab { grid-template-columns: minmax(0, 1fr) 8% 4em 4.6em 4.6em 5em; }
+  body.tv-det[data-pag="2"] .rrow, body.tv-det[data-pag="2"] .rk .cab { grid-template-columns: minmax(0, 1fr) 12% 4.4rem 5.2rem 5.2rem 5.4rem; }
   body.tv-det .scroll { max-height: none; overflow: visible; }
   body.tv-det .tabs button { pointer-events: none; }
   .tvbar { display: none; height: 3px; background: var(--surface-2); margin: -2px 0 8px; border-radius: 3px; overflow: hidden; }
@@ -242,7 +247,8 @@
     .tabs { width: 100%; } .tabs button { flex: 1; }
     .ctrl { width: 100%; } .ctrl select { flex: 1; }
     .rrow { grid-template-columns: repeat(4, 1fr); row-gap: 2px; }
-    .rrow .mbar { display: none; }
+    .rrow .bw { display: none; }
+    .rrow > * { border-left: 0 !important; padding: 0 !important; display: block; text-align: left; }
     .rrow [data-l]::before { content: attr(data-l); display: block; font-size: .68rem; color: var(--muted); font-weight: 400; }
     .rrow .nm { grid-column: 1 / -1; }
     .rk .cab { display: none; }
@@ -520,8 +526,8 @@ function linhaRank(nome, x, n, attrs, cls) {
   const s = status(x.pct), larg = x.pct == null ? 0 : Math.min(x.pct, 1) * 100;
   return `<div class="rrow ${cls}" ${attrs}>
     <span class="nm">${nome}</span>
-    <div class="mbar" title="${fPct(x.pct)} da meta · ritmo esperado ${fPct(D.ritmo)}">
-      <i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i><b style="left:calc(${D.ritmo * 100}% - 1px)"></b></div>
+    <span class="bw"><span class="mbar" title="${fPct(x.pct)} da meta · ritmo esperado ${fPct(D.ritmo)}">
+      <i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i><b style="left:calc(${D.ritmo * 100}% - 1px)"></b></span></span>
     <span class="p ${s.c}" data-l="%">${s.i} ${fPct(x.pct)}</span>
     <span class="v" data-l="Meta">${fNum(x.meta, n)}</span>
     <span class="v" data-l="Real" title="${UN[n] === "pts" ? "Real da planilha" : `Real faturado ${fNum(x.real, n)} + venda do dia ${fNum(x.dia, n)}`}">${fNum(x.projetado, n)}</span>
@@ -540,7 +546,7 @@ function renderRank(id, vs, lista, comTotal) {
         <span class="sec">${fUn(x.projetado, UN[n])} de ${fUn(x.meta, UN[n])}${UN[n] === "pts" ? "" : ` · dia + ${fUn(x.dia, UN[n])}`}</span></div>`;
     }
     if (!comMeta.length) return h + `<div class="vazio">Sem meta na planilha.</div></article>`;
-    h += `<div class="cab"><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span><span>Atingido</span><span>%</span><span>Meta</span><span>Real</span><span>${P2.has(n) ? "Faltam" : "Falta"}</span></div>`;
+    h += `<div class="cab"><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span><span>Atingimento</span><span>%</span><span>Meta</span><span>Real</span><span>${P2.has(n) ? "Faltam" : "Falta"}</span></div>`;
     if (!vendSel) {
       for (const m of mesas) {
         const gv = comMeta.filter(v => v.mesa === m);
