@@ -14,7 +14,7 @@ from pathlib import Path
 
 from painel.calculo import calendario_padrao, montar_dados, proxima_entrega
 from painel.cripto import cifrar
-from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_metas, ler_p2, ler_produtos,
+from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_metas, ler_metas_gv, ler_p2, ler_produtos,
                           ler_vendas)
 
 MARCADOR = "/*__PAYLOAD__*/null"
@@ -66,6 +66,7 @@ def main() -> None:
     vendas = ler_vendas(arq_vendas)
     produtos = ler_produtos(pasta / "base_produtos.xlsx")
     metas = ler_metas(pasta / "metas.xlsx")
+    gv = ler_metas_gv(pasta / "metas.xlsx")
     equipe = ler_equipe(pasta / "equipe_de_vendas.xlsx")
     arq_p2 = pasta / "volume_P2.xlsx"
     p2 = ler_p2(arq_p2) if arq_p2.exists() else None
@@ -74,7 +75,7 @@ def main() -> None:
     dias = obter_calendario(pasta, proxima_entrega(vendas))
     atualizado = datetime.fromtimestamp(arq_vendas.stat().st_mtime)
 
-    dados = montar_dados(vendas, produtos, metas, equipe, dias, atualizado, p2=p2)
+    dados = montar_dados(vendas, produtos, metas, equipe, dias, atualizado, p2=p2, gv=gv)
     senha = obter_senha(pasta)
     arq_salt = pasta / ".painel_salt"
     if not arq_salt.exists():
@@ -99,6 +100,9 @@ def main() -> None:
           f"| {dados['dias_restantes']} dia(s) restante(s)")
     for nome, k in dados["kpis"].items():
         pct = f"{k['pct']:.0%}" if k["pct"] is not None else "—"
+        if k.get("inverso"):
+            print(f"  {nome:16} {k['dentro']} de {k['total']} vendedores dentro da meta")
+            continue
         if k["meta"] is None:
             continue
         print(f"  {nome:11} {pct:>5}  meta {fmt(k['meta'], k['unidade'])}  real {fmt(k['real'], k['unidade'])}"

@@ -230,3 +230,50 @@ def test_vendedor_sem_meta_extra_fica_sem_meta():
     d = dados_extra(item(setor=201, produto=1))
     beto = next(x for x in d["vendedores"] if x["setor"] == 201)["kpis"]
     assert beto["Force"]["meta"] is None and beto["Pepsi P2"]["pct"] is None
+
+
+METAS_INV = pd.concat([METAS, pd.DataFrame([
+    {"kpi": "DEVOLUCAO", "cod": 101, "nome": "ANA", "mesa": "MESA A", "nivel": "", "gerente": "Daniel",
+     "meta": 0.01, "real": 0.003157, "premio": 100.0},
+    {"kpi": "DEVOLUCAO", "cod": 201, "nome": "BETO", "mesa": "MESA B", "nivel": "", "gerente": "Adriana",
+     "meta": 0.01, "real": 0.015211, "premio": 0.0},
+    {"kpi": "CONTAS_RECEBER", "cod": 101, "nome": "ANA", "mesa": "MESA A", "nivel": "", "gerente": "Daniel",
+     "meta": 0.005, "real": 0.010604, "premio": 0.0},
+])], ignore_index=True)
+GV = pd.DataFrame([
+    {"kpi": "DEVOLUCAO", "mesa": "MESA A", "gerente": "Daniel", "meta": 0.01, "real": 0.002931, "premio": 150.0},
+    {"kpi": "DEVOLUCAO", "mesa": "MESA B", "gerente": "Adriana", "meta": 0.01, "real": 0.005719, "premio": 150.0},
+])
+
+
+def dados_inv():
+    return montar_dados(vendas(item()), PRODUTOS, METAS_INV, EQUIPE, DIAS_NOV, datetime(2026, 11, 26), gv=GV)
+
+
+def test_inverso_vendedor_dentro_e_acima():
+    d = dados_inv()
+    ana = next(x for x in d["vendedores"] if x["setor"] == 101)["kpis"]
+    dv, cr = ana["Devolução"], ana["Contas a receber"]
+    assert dv["inverso"] and dv["bateu"] is True and dv["folga"] == pytest.approx(0.006843) and dv["premio"] == 100
+    assert dv["unidade"] == "%" and dv["dia"] == 0.0 and dv["dentro"] == 1 and dv["total"] == 1
+    assert cr["bateu"] is False and cr["folga"] == pytest.approx(-0.005604)
+
+
+def test_inverso_mesa_usa_meta_do_gv():
+    d = dados_inv()
+    b = d["mesas"]["MESA B"]["kpis"]["Devolução"]
+    assert b["real"] == pytest.approx(0.005719) and b["bateu"] is True and b["premio"] == 150
+    assert b["dentro"] == 0 and b["total"] == 1  # Beto (único da mesa B) ficou acima
+
+
+def test_inverso_geral_conta_quem_ficou_dentro():
+    d = dados_inv()
+    g = d["kpis"]["Devolução"]
+    assert g["meta"] is None and g["dentro"] == 1 and g["total"] == 2
+    assert d["kpis"]["Contas a receber"]["total"] == 1
+
+
+def test_inverso_sem_gv_mesa_fica_so_com_contagem():
+    d = montar_dados(vendas(item()), PRODUTOS, METAS_INV, EQUIPE, DIAS_NOV, datetime(2026, 11, 26))
+    a = d["mesas"]["MESA A"]["kpis"]["Devolução"]
+    assert a["meta"] is None and a["dentro"] == 1 and a["total"] == 1

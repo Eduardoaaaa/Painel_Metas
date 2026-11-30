@@ -8,11 +8,16 @@ from datetime import date, datetime
 import pandas as pd
 
 KPI_NOMES = {"CERVEJA": "Cerveja", "NAB": "NAB", "MKP": "MKP",
-             "FORCE": "Force", "NAB_ZERO": "NAB Zero P2", "PEPSI_P2": "Pepsi P2"}
+             "FORCE": "Force", "NAB_ZERO": "NAB Zero P2", "PEPSI_P2": "Pepsi P2",
+             "DEVOLUCAO": "Devolução", "CONTAS_RECEBER": "Contas a receber"}
 # Force não tem coluna: mostra só o REAL da planilha (sem venda do dia)
 KPI_COLUNA = {"Cerveja": "hl_cerveja", "NAB": "hl_nab", "MKP": "rs_mkp", "Force": None,
-              "NAB Zero P2": "hl_nab_zero", "Pepsi P2": "hl_pepsi_p2"}
-KPI_UNIDADE = {"Cerveja": "HL", "NAB": "HL", "MKP": "R$", "Force": "pts", "NAB Zero P2": "HL", "Pepsi P2": "HL"}
+              "NAB Zero P2": "hl_nab_zero", "Pepsi P2": "hl_pepsi_p2",
+              "Devolução": None, "Contas a receber": None}
+KPI_UNIDADE = {"Cerveja": "HL", "NAB": "HL", "MKP": "R$", "Force": "pts", "NAB Zero P2": "HL", "Pepsi P2": "HL",
+               "Devolução": "%", "Contas a receber": "%"}
+# metas "quanto menor, melhor": a meta é um teto (% da planilha); bate quem fica abaixo
+KPIS_INVERSOS = {"Devolução", "Contas a receber"}
 HL_POR_PACOTE = 0.12  # caixa C/6 de 2L
 KPIS_P2 = {"NAB Zero P2", "Pepsi P2"}
 FORA = {"CANCELADO", "REJEITADO"}
@@ -123,10 +128,37 @@ def _resumo_dia(itens: pd.DataFrame) -> dict:
             "clientes": int(itens["cod_cliente"].nunique()), "ticket": rs / pedidos if pedidos else 0.0}
 
 
-def _kpis_grupo(metas: pd.DataFrame, itens: pd.DataFrame, restantes: int) -> dict:
+def _num_ou_none(v):
+    return None if v is None or pd.isna(v) else float(v)
+
+
+def _kpi_inverso(meta: float | None, real: float | None, premio, dentro: int, total: int) -> dict:
+    """Meta-teto: bate quem fica com o real <= meta. folga > 0 = abaixo do teto; < 0 = acima."""
+    bateu = None if meta is None or real is None else real <= meta + 1e-12
+    return {"inverso": True, "unidade": "%", "meta": meta, "real": real, "dia": 0.0, "projetado": real,
+            "pct": None, "bateu": bateu, "folga": None if bateu is None else meta - real,
+            "premio": _num_ou_none(premio), "dentro": dentro, "total": total,
+            "falta": None, "necessario_dia": None, "pacotes_falta": None}
+
+
+def _kpis_grupo(metas: pd.DataFrame, itens: pd.DataFrame, restantes: int, gv: pd.DataFrame | None = None,
+                grupo: bool = False) -> dict:
+    """gv: metas do gerente da mesa (Devolução/Contas a receber), quando o grupo é uma mesa."""
     out = {}
     for kpi_planilha, nome in KPI_NOMES.items():
         m = metas[metas["kpi"] == kpi_planilha]
+        if nome in KPIS_INVERSOS:
+            dentro = int((m["real"] <= m["meta"] + 1e-12).sum())
+            g = gv[gv["kpi"] == kpi_planilha] if gv is not None and len(gv) else None
+            if g is not None and len(g):
+                r = g.iloc[0]
+                out[nome] = _kpi_inverso(float(r["meta"]), float(r["real"]), r.get("premio"), dentro, len(m))
+            elif len(m) == 1 and not grupo:  # vendedor individual
+                r = m.iloc[0]
+                out[nome] = _kpi_inverso(float(r["meta"]), float(r["real"]), r.get("premio"), dentro, 1)
+            else:
+                out[nome] = _kpi_inverso(None, None, None, dentro, len(m))
+            continue
         if not len(m):
             out[nome] = _kpi(nome, None, None, _dia(itens, nome), restantes)
             continue
@@ -136,7 +168,7 @@ def _kpis_grupo(metas: pd.DataFrame, itens: pd.DataFrame, restantes: int) -> dic
 
 def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFrame,
                  equipe: pd.DataFrame, dias: list[date], atualizado_em: datetime,
-                 p2: pd.DataFrame | None = None) -> dict:
+                 p2: pd.DataFrame | None = None, gv: pd.DataFrame | None = None) -> dict:
     avisos: list[str] = []
     prox = proxima_entrega(vendas)
     itens = itens_do_dia(vendas, produtos, p2)
@@ -176,7 +208,8 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
             nome = str(e["dono"]) if e else "Outros"
             mesa = str(e["mesa"]) if e else "OUTROS"
             gerente = str(e["gerente"]) if e else "—"
-            kpis = {n: _kpi(n, None, None, _dia(it, n), restantes) for n in KPI_UNIDADE}
+            kpis = {n: (_kpi_inverso(None, None, None, 0, 0) if n in KPIS_INVERSOS
+                        else _kpi(n, None, None, _dia(it, n), restantes)) for n in KPI_UNIDADE}
         vendedores.append({"setor": int(setor), "nome": nome, "mesa": mesa, "gerente": gerente,
                            "kpis": kpis, "dia": _resumo_dia(it)})
 
@@ -184,7 +217,8 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
     for mesa in sorted(metas["mesa"].unique()):
         mm = metas[metas["mesa"] == mesa]
         it = itens[itens["cod_setor"].isin(set(mm["cod"]))]
-        mesas[mesa] = {"gerente": mm.iloc[0]["gerente"], "kpis": _kpis_grupo(mm, it, restantes),
+        gv_mesa = gv[gv["mesa"] == mesa] if gv is not None and len(gv) else None
+        mesas[mesa] = {"gerente": mm.iloc[0]["gerente"], "kpis": _kpis_grupo(mm, it, restantes, gv_mesa, grupo=True),
                        "dia": _resumo_dia(it)}
 
     clientes = []
@@ -253,7 +287,7 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
         "ritmo": ritmo(ref, dias),
         "dias_restantes": restantes,
         "dias_mes": len(dias),
-        "kpis": _kpis_grupo(metas, itens_meta, restantes),
+        "kpis": _kpis_grupo(metas, itens_meta, restantes, grupo=True),
         "dia": resumo_dia,
         "mesas": mesas,
         "vendedores": vendedores,

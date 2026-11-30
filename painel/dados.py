@@ -76,6 +76,10 @@ def _kpi_lateral(titulo: str) -> str | None:
         return "NAB_ZERO"
     if "PEPSI" in t:
         return "PEPSI_P2"
+    if "DEVOLU" in t:
+        return "DEVOLUCAO"
+    if "CONTAS" in t and "RECEBER" in t:
+        return "CONTAS_RECEBER"
     return None
 
 
@@ -131,21 +135,65 @@ def ler_metas(caminho: str | Path) -> pd.DataFrame:
                 continue
             c_cod = max((c for c in range(j) if nomes[c] == "cod"), default=None)
             c_nome, c_mesa, c_real = primeiro("nome", c_cod), primeiro("mesa", c_cod), primeiro("real", j)
+            c_premio = _col_premio(nomes, j)
             for dado in dados:
                 cod = pd.to_numeric(dado.iloc[c_cod], errors="coerce")
                 if pd.isna(cod):
                     break
                 linhas.append({"kpi": kpi_lat, "cod": int(cod), "nome": _txt(dado.iloc[c_nome]),
                                "mesa": _txt(dado.iloc[c_mesa]).upper(), "nivel": "", "gerente": "",
-                               "meta": _num(dado.iloc[j]), "real": _num(dado.iloc[c_real])})
+                               "meta": _num(dado.iloc[j]), "real": _num(dado.iloc[c_real]),
+                               "premio": _num(dado.iloc[c_premio]) if c_premio is not None else None})
 
-    m = pd.DataFrame(linhas, columns=["kpi", "cod", "nome", "mesa", "nivel", "gerente", "meta", "real"])
+    m = pd.DataFrame(linhas, columns=["kpi", "cod", "nome", "mesa", "nivel", "gerente", "meta", "real", "premio"])
     # completa gerente/mesa/nome dos blocos laterais pelo primeiro bloco do vendedor
     base = m[m["gerente"] != ""].drop_duplicates("cod").set_index("cod")
     for col in ("gerente", "nivel", "mesa", "nome"):
         falta = (m[col] == "") & m["cod"].isin(base.index)
         m.loc[falta, col] = m.loc[falta, "cod"].map(base[col])
     return m
+
+
+def _col_premio(nomes: list[str], j: int) -> int | None:
+    """Coluna 'GANHOU?' do bloco que começa na coluna META j (antes do próximo META)."""
+    for c in range(j + 1, len(nomes)):
+        if nomes[c] == "meta":
+            return None
+        if nomes[c] == "ganhou":
+            return c
+    return None
+
+
+def ler_metas_gv(caminho: str | Path) -> pd.DataFrame:
+    """Metas dos gerentes (GV) de Devolução e Contas a receber: bloco com título
+    'DEVOLUÇÃO'/'CONTAS A RECEBER' e cabeçalho COD/NOME/MESA/META/REAL sem a coluna KPI."""
+    bruto = pd.read_excel(caminho, header=None)
+    linhas = []
+    for i in range(len(bruto) - 1):
+        cab = bruto.iloc[i + 1]
+        if any(_txt(x).upper() == "KPI" for x in cab):
+            continue  # bloco dos vendedores (lido em ler_metas)
+        nomes = [normalizar(x) if pd.notna(x) else "" for x in cab]
+        for j in range(bruto.shape[1]):
+            kpi = _kpi_lateral(_txt(bruto.iat[i, j]))
+            if kpi not in ("DEVOLUCAO", "CONTAS_RECEBER") or nomes[j] != "meta":
+                continue
+            c_cod = max((c for c in range(j) if nomes[c] == "cod"), default=None)
+            if c_cod is None:
+                continue
+            c_nome = next((c for c in range(c_cod, j) if nomes[c] == "nome"), None)
+            c_mesa = next((c for c in range(c_cod, j) if nomes[c] == "mesa"), None)
+            c_real = next((c for c in range(j + 1, len(nomes)) if nomes[c] == "real"), None)
+            c_premio = _col_premio(nomes, j)
+            for k in range(i + 2, len(bruto)):
+                dado = bruto.iloc[k]
+                if pd.isna(pd.to_numeric(dado.iloc[c_cod], errors="coerce")):
+                    break
+                linhas.append({"kpi": kpi, "mesa": _txt(dado.iloc[c_mesa]).upper(),
+                               "gerente": _txt(dado.iloc[c_nome]).title(),
+                               "meta": _num(dado.iloc[j]), "real": _num(dado.iloc[c_real]),
+                               "premio": _num(dado.iloc[c_premio]) if c_premio is not None else None})
+    return pd.DataFrame(linhas, columns=["kpi", "mesa", "gerente", "meta", "real", "premio"])
 
 
 def ler_p2(caminho: str | Path) -> pd.DataFrame:

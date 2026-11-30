@@ -2,7 +2,9 @@ from datetime import date
 
 import pandas as pd
 
-from painel.dados import ler_metas, ler_p2, ler_vendas, normalizar
+import pytest
+
+from painel.dados import ler_metas, ler_metas_gv, ler_p2, ler_vendas, normalizar
 
 CABECALHO = "Cód. setor;Desc. tipo movimento;Data entrega;Valor líquido item;Volume hectolitro"
 
@@ -92,3 +94,52 @@ def test_ler_metas_tres_blocos(tmp_path):
     assert sorted(m["kpi"].unique()) == ["CERVEJA", "MKP", "NAB"]
     g = m[(m.kpi == "NAB") & (m.cod == 101)].iloc[0]
     assert g.nome == "GUILHERME" and g.meta == 100.0 and g.real == 60.0 and g.mesa == "MESA A"
+
+
+def _metas_dev_contas(tmp_path):
+    """Planilha no formato real: bloco de vendedores (título na linha 0, cabeçalho com KPI na linha 1)
+    e bloco dos GVs mais abaixo (título + cabeçalho sem KPI)."""
+    n = 33
+    linhas = [[None] * n for _ in range(10)]
+    linhas[0][24], linhas[0][29] = "DEVOLUÇÃO - R$ 100,00", "CONTAS A RECEBER - R$ 200,00"
+    cab = [None, "KPI", None, "COD", "NOME", "MESA", "NIVEL RN", "GERENTE", "META", "REAL"] + [None] * 23
+    cab[11:14] = ["COD", "NOME", "MESA"]
+    cab[24:28] = ["META", "REAL", "BATEU META?", "GANHOU?"]
+    cab[29:33] = ["META", "REAL", "BATEU META?", "GANHOU?"]
+    linhas[1] = cab
+    for k, (cod, nome, mesa, ger, dv, cr, pd_, pc) in enumerate([
+            (101, "ANA", "MESA A", "DANIEL", 0.003157, 0.010604, 100, 0),
+            (201, "BETO", "MESA B", "ADRIANA", 0.015211, 0.002509, 0, 200)]):
+        r = [None] * n
+        r[1] = "CERVEJA" if k == 0 else None
+        r[3:10] = [cod, nome, mesa, "N1", ger, 100.0, 50.0]
+        r[11:14] = [cod, nome, mesa]
+        r[24:28] = [0.01, dv, "SIM" if dv <= 0.01 else "NÃO", pd_]
+        r[29:33] = [0.005, cr, "SIM" if cr <= 0.005 else "NÃO", pc]
+        linhas[2 + k] = r
+    linhas[6][14], linhas[6][19] = "DEVOLUÇÃO - R$ 150,00", "CONTAS A RECEBER - R$ 200,00"
+    linhas[7][11:23] = ["COD", "NOME", "MESA", "META", "REAL", "BATEU META?", "GANHOU?", None,
+                        "META", "REAL", "BATEU META?", "GANHOU?"]
+    linhas[8][11:23] = [1, "DANIEL", "MESA A", 0.01, 0.002931, "SIM", 150, None, 0.005, 0.008858, "NÃO", 0]
+    linhas[9][11:23] = [2, "ADRIANA", "MESA B", 0.01, 0.005719, "SIM", 150, None, 0.005, 0.00914, "NÃO", 0]
+    arq = tmp_path / "metas.xlsx"
+    pd.DataFrame(linhas).to_excel(arq, header=False, index=False)
+    return arq
+
+
+def test_ler_metas_devolucao_e_contas_por_vendedor(tmp_path):
+    m = ler_metas(_metas_dev_contas(tmp_path))
+    d = m[(m.kpi == "DEVOLUCAO") & (m.cod == 101)].iloc[0]
+    assert d.meta == 0.01 and d.real == pytest.approx(0.003157) and d.premio == 100 and d.gerente == "Daniel"
+    c = m[(m.kpi == "CONTAS_RECEBER") & (m.cod == 201)].iloc[0]
+    assert c.meta == 0.005 and c.real == pytest.approx(0.002509) and c.premio == 200
+    assert set(m.cod) == {101, 201}  # GVs não viram vendedores
+
+
+def test_ler_metas_gv(tmp_path):
+    g = ler_metas_gv(_metas_dev_contas(tmp_path))
+    a = g[(g.kpi == "DEVOLUCAO") & (g.mesa == "MESA A")].iloc[0]
+    assert a.gerente == "Daniel" and a.meta == 0.01 and a.real == pytest.approx(0.002931) and a.premio == 150
+    b = g[(g.kpi == "CONTAS_RECEBER") & (g.mesa == "MESA B")].iloc[0]
+    assert b.meta == 0.005 and b.real == pytest.approx(0.00914) and b.premio == 0
+    assert len(g) == 4
