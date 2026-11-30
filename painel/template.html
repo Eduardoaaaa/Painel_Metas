@@ -260,6 +260,58 @@
     .resp td[data-l]::before { content: attr(data-l); color: var(--text-2); font-weight: 400; margin-right: 10px; }
     .scroll { max-height: none; }
   }
+
+  /* ---------- exportar PDF: janela de escolha ---------- */
+  #exp { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; z-index: 30; place-items: center; }
+  #exp.on { display: grid; }
+  #exp form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px;
+    width: min(460px, 94vw); display: grid; gap: 14px; }
+  #exp h2 { margin: 0; font-size: 1.15rem; }
+  #exp fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  #exp legend { color: var(--text-2); font-size: .85rem; margin-bottom: 6px; }
+  #exp label.op { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  #exp label.op:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  #exp label.op input { margin: 0 6px 0 0; }
+  #exp select { width: 100%; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  #exp .acoes { display: flex; gap: 8px; justify-content: flex-end; }
+  #exp .acoes button { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; background: var(--surface-2); }
+  #exp .acoes button[type=submit] { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+  #exp .dica { color: var(--muted); font-size: .8rem; margin: 0; }
+
+  /* ---------- relatório para impressão / PDF ---------- */
+  #rel { display: none; }
+  @page { size: A4 portrait; margin: 12mm; }
+  @media print {
+    html, body { background: #fff !important; color: #111 !important; }
+    body > *:not(#rel) { display: none !important; }
+    #rel { display: block !important; }
+  }
+  body.ver-rel > *:not(#rel) { display: none !important; }
+  body.ver-rel { background: #fff; }
+  body.ver-rel #rel { display: block; max-width: 186mm; margin: 0 auto; padding: 12mm 0; }
+  #rel { color: #111; font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #rel .pg { break-after: page; }
+  #rel .pg:last-child { break-after: auto; }
+  #rel header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; }
+  #rel h1 { margin: 0; font-size: 16pt; }
+  #rel h1 small { display: block; font-size: 9pt; font-weight: 400; color: #555; letter-spacing: .04em; text-transform: uppercase; }
+  #rel .meta-info { text-align: right; font-size: 8.5pt; color: #444; line-height: 1.45; }
+  #rel h2 { font-size: 11.5pt; margin: 14px 0 6px; }
+  #rel table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  #rel th, #rel td { border: 1px solid #c9c9c9; padding: 4px 6px; text-align: center; white-space: nowrap; }
+  #rel th { background: #f0f0f0; font-weight: 600; font-size: 8.5pt; }
+  #rel td:first-child, #rel th:first-child { text-align: left; }
+  #rel td.nome { white-space: normal; }
+  #rel td .s, #rel th .s { display: block; font-size: 7.5pt; color: #555; font-weight: 400; }
+  #rel .k { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  #rel .ok, #rel .st-good { color: #087a08; font-weight: 700; }
+  #rel .st-warning { color: #a36a00; font-weight: 700; }
+  #rel .st-critical { color: #c22d2d; font-weight: 700; }
+  #rel .st-none { color: #777; }
+  #rel .dia { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 4px; }
+  #rel .dia div { border: 1px solid #c9c9c9; border-radius: 4px; padding: 5px 8px; font-size: 8pt; color: #555; }
+  #rel .dia strong { display: block; font-size: 11pt; color: #111; }
+  #rel .rod { margin-top: 10px; font-size: 7.5pt; color: #666; }
 </style>
 </head>
 <body>
@@ -287,6 +339,7 @@
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="ctrl">
       <select id="fVend" aria-label="Filtrar vendedor"><option value="">Todos os vendedores</option></select>
+      <button id="btExp" title="Exportar relatório em PDF">Exportar PDF</button>
       <button id="btTv" title="Abrir em modo TV">TV</button>
       <button id="btSair" title="Esquecer senha neste aparelho">Sair</button>
     </div>
@@ -332,6 +385,22 @@
     <div id="detCorpo"></div>
   </div>
 </div>
+
+<div id="exp" role="dialog" aria-modal="true" aria-labelledby="expTit">
+  <form id="fExp">
+    <h2 id="expTit">Exportar relatório de metas (PDF)</h2>
+    <fieldset><legend>Relatório por</legend>
+      <label class="op"><input type="radio" name="tipo" value="mesa" checked>Mesa</label>
+      <label class="op"><input type="radio" name="tipo" value="vend">Vendedor</label>
+    </fieldset>
+    <div><select id="expSel" aria-label="Escolha"></select></div>
+    <label id="expCliBox"><input type="checkbox" id="expCli"> Incluir clientes da próxima entrega</label>
+    <p class="dica">Abre a janela de impressão: escolha <b>Salvar como PDF</b> como destino. Opções com "todos" saem uma página por mesa/vendedor.</p>
+    <div class="acoes"><button type="button" id="expCancelar">Cancelar</button><button type="submit">Gerar PDF</button></div>
+  </form>
+</div>
+
+<div id="rel"></div>
 
 <script>
 "use strict";
@@ -466,6 +535,7 @@ function entrar(dados) {
   document.getElementById("fVend").onchange = e => { vendSel = e.target.value; render(); };
   document.getElementById("btTv").onclick = () => { location.search = "?tv"; };
   document.getElementById("btSair").onclick = () => { localStorage.removeItem(CHAVE_LS); location.reload(); };
+  document.getElementById("btExp").onclick = abrirExportar;
   document.getElementById("detFechar").onclick = fecharDet;
   document.getElementById("det").onclick = e => { if (e.target.id === "det") fecharDet(); };
   document.addEventListener("keydown", e => { if (e.key === "Escape") fecharDet(); });
@@ -749,6 +819,128 @@ function modoTv() {
     if (p >= 1) { i = (i + 1) % telas.length; t0 = Date.now(); irTela(telas[i]); }
     prog.style.width = Math.min(p, 1) * 100 + "%";
   }, 250);
+}
+
+/* ---------------- exportar relatório (PDF pela janela de impressão) ---------------- */
+function opcoesExportar() {
+  const tipo = document.querySelector("#fExp input[name=tipo]:checked").value;
+  const sel = document.getElementById("expSel");
+  const mesas = Object.keys(D.mesas);
+  if (tipo === "mesa") {
+    sel.innerHTML = `<option value="GERAL">Geral (todas as mesas juntas)</option>` +
+      mesas.map(m => `<option value="${esc(m)}">${esc(nomeMesa(m))} · ${esc(D.mesas[m].gerente)}</option>`).join("") +
+      `<option value="TODAS">Todas as mesas (uma por página)</option>`;
+    if (aba !== "GERAL") sel.value = aba;
+  } else {
+    const vs = D.vendedores.filter(v => v.kpis.Cerveja.meta != null || TODOS.some(n => v.kpis[n] && v.kpis[n].meta != null));
+    sel.innerHTML = mesas.map(m => `<option value="M:${esc(m)}">Todos da ${esc(nomeMesa(m))} (um por página)</option>`).join("") +
+      `<option value="TODOS">Todos os vendedores (um por página)</option>` +
+      vs.map(v => `<option value="${v.setor}">${v.setor} · ${esc(v.nome)} (${esc(nomeMesa(v.mesa))})</option>`).join("");
+    if (vendSel) sel.value = vendSel;
+  }
+  document.getElementById("expCliBox").style.display = tipo === "vend" ? "" : "none";
+}
+function abrirExportar() {
+  const f = document.getElementById("fExp");
+  f.querySelectorAll("input[name=tipo]").forEach(r => r.onchange = opcoesExportar);
+  if (vendSel) f.querySelector("input[value=vend]").checked = true;
+  opcoesExportar();
+  document.getElementById("expCancelar").onclick = () => document.getElementById("exp").classList.remove("on");
+  f.onsubmit = e => {
+    e.preventDefault();
+    const tipo = f.querySelector("input[name=tipo]:checked").value, val = document.getElementById("expSel").value;
+    let paginas;
+    if (tipo === "mesa") {
+      const lista = val === "TODAS" ? Object.keys(D.mesas) : [val];
+      paginas = lista.map(relMesa);
+    } else {
+      const comMeta = D.vendedores.filter(v => TODOS.some(n => v.kpis[n] && v.kpis[n].meta != null));
+      const lista = val === "TODOS" ? comMeta : val.startsWith("M:") ? comMeta.filter(v => v.mesa === val.slice(2))
+                                                                       : comMeta.filter(v => String(v.setor) === val);
+      const cli = document.getElementById("expCli").checked;
+      paginas = lista.map(v => relVendedor(v, cli));
+    }
+    document.getElementById("rel").innerHTML = paginas.join("");
+    document.getElementById("exp").classList.remove("on");
+    const tituloAntigo = document.title;
+    document.title = `Metas ${tipo === "mesa" ? "mesa" : "vendedor"} ${fData(D.proxima_entrega).replace(/\//g, "-")}`;
+    addEventListener("afterprint", () => { document.title = tituloAntigo; }, { once: true });
+    window.print();
+  };
+  document.getElementById("exp").classList.add("on");
+}
+
+function cabRel(titulo, sub) {
+  const feitos = Math.round(D.ritmo * D.dias_mes);
+  return `<header><h1><small>Resumo Ao Vivo · Relatório de metas</small>${esc(titulo)}${sub ? ` <span style="font-weight:400;color:#555;font-size:11pt">· ${esc(sub)}</span>` : ""}</h1>
+    <div class="meta-info">Base atualizada: <b>${esc(D.atualizado_em)}</b><br>Próxima entrega: <b>${fData(D.proxima_entrega)}</b><br>
+    Ritmo esperado: <b>${fPct(D.ritmo)}</b> (dia ${feitos} de ${D.dias_mes}) · ${D.dias_restantes} dia(s) restante(s)</div></header>`;
+}
+function statusTxt(x) { const s = status(x.pct); return `<span class="${s.c}">${s.i} ${s.t}</span>`; }
+function faltaTxt(x, n) {
+  if (x.falta == null) return "—";
+  if (x.bateu) return `<span class="ok">✓ bateu</span>`;
+  return P2.has(n) ? `${fUn(x.falta, UN[n])}<span class="s">${nf0.format(x.pacotes_falta)} pacotes</span>` : fUn(x.falta, UN[n]);
+}
+function tabelaMetas(k) {
+  return `<table><thead><tr><th>Meta</th><th>Meta</th><th>Real faturado</th><th>Venda do dia</th><th>Real + dia</th><th>%</th><th>Falta</th><th>Status</th></tr></thead><tbody>` +
+    TODOS.map(n => {
+      const x = k[n], un = UN[n];
+      if (!x || x.meta == null) return `<tr><td><i class="k" style="background:var(--k-${KID[n]})"></i>${n}</td><td colspan="7" class="st-none">Sem meta</td></tr>`;
+      return `<tr><td><i class="k" style="background:var(--k-${KID[n]})"></i>${n} <span class="s">${ROT_UN[un]}</span></td>
+        <td>${fUn(x.meta, un)}</td><td>${fUn(x.real, un)}</td><td>${un === "pts" ? "— (só o real)" : "+ " + fUn(x.dia, un)}</td>
+        <td><b>${fUn(x.projetado, un)}</b></td><td class="${status(x.pct).c}">${fPct(x.pct)}</td><td>${faltaTxt(x, n)}</td><td>${statusTxt(x)}</td></tr>`;
+    }).join("") + `</tbody></table>`;
+}
+function blocoDia(d, fs) {
+  const frs = fs.reduce((a, f) => a + f.rs, 0);
+  return `<div class="dia"><div>Faturamento do dia<strong>${fRS(d.rs)}</strong></div><div>Volume do dia<strong>${fHL(d.hl)} HL</strong></div>
+    <div>Pedidos<strong>${nf0.format(d.pedidos)}</strong></div><div>Clientes positivados<strong>${nf0.format(d.clientes)}</strong></div>
+    <div>Faltas (${fs.length} ite${fs.length === 1 ? "m" : "ns"})<strong>${fRS(frs)}</strong></div></div>`;
+}
+const rodRel = () => `<div class="rod">Real + dia = real faturado da planilha + venda da próxima entrega. Force mostra só o real da planilha.
+  NAB Zero P2 e Pepsi P2: 1 pacote = 0,12 HL. Status comparado ao ritmo esperado do mês. Gerado em ${new Date().toLocaleString("pt-BR")}.</div>`;
+
+function relMesa(m) {
+  const vs = (m === "GERAL" ? D.vendedores : D.vendedores.filter(v => v.mesa === m))
+    .filter(v => TODOS.some(n => v.kpis[n] && v.kpis[n].meta != null));
+  const setores = new Set(vs.map(v => v.setor));
+  const titulo = m === "GERAL" ? "Geral (todas as mesas)" : nomeMesa(m);
+  const sub = m === "GERAL" ? "" : `Gerente: ${D.mesas[m].gerente}`;
+  const ord = [...vs].sort((a, b) => (b.kpis.Cerveja.pct ?? -1) - (a.kpis.Cerveja.pct ?? -1));
+  const tabVend = `<table><thead><tr><th>Vendedor</th>${TODOS.map(n => `<th>${n}<span class="s">${ROT_UN[UN[n]]}</span></th>`).join("")}</tr></thead><tbody>` +
+    ord.map(v => `<tr><td class="nome">${v.setor} · ${esc(v.nome)}${m === "GERAL" ? `<span class="s">${esc(nomeMesa(v.mesa))}</span>` : ""}</td>` +
+      TODOS.map(n => {
+        const x = v.kpis[n];
+        if (!x || x.meta == null) return `<td class="st-none">—</td>`;
+        const s = status(x.pct);
+        const fal = x.bateu ? "bateu" : P2.has(n) ? `falta ${nf0.format(x.pacotes_falta)} pac.` : `falta ${fNum(x.falta, n)}`;
+        return `<td><span class="${s.c}">${s.i} ${fPct(x.pct)}</span><span class="s">${fal}</span></td>`;
+      }).join("") + `</tr>`).join("") + `</tbody></table>`;
+  return `<section class="pg">${cabRel(titulo, sub)}
+    <h2>Resultado das metas</h2>${tabelaMetas(somarKpis(vs))}
+    <h2>Venda da próxima entrega</h2>${blocoDia(somarDia(vs), (D.faltas || []).filter(f => setores.has(f.setor)))}
+    <h2>Vendedores (ordenados por % de Cerveja)</h2>${tabVend}${rodRel()}</section>`;
+}
+
+function relVendedor(v, comClientes) {
+  const fs = (D.faltas || []).filter(f => f.setor === v.setor);
+  let h = `<section class="pg">${cabRel(`${v.setor} · ${v.nome}`, `${nomeMesa(v.mesa)} · Gerente: ${v.gerente}`)}
+    <h2>Resultado das metas</h2>${tabelaMetas(v.kpis)}
+    <h2>Venda da próxima entrega</h2>${blocoDia(v.dia, fs)}`;
+  if (comClientes) {
+    const cs = D.clientes.filter(c => c.setor === v.setor).sort((a, b) => b.rs - a.rs);
+    h += `<h2>Clientes da próxima entrega (${cs.length})</h2>` + (cs.length
+      ? `<table><thead><tr><th>Cliente</th><th>Pedidos</th><th>Cerveja HL</th><th>NAB HL</th><th>MKP R$</th><th>Total HL</th><th>Total R$</th></tr></thead><tbody>` +
+        cs.map(c => `<tr><td class="nome">${esc(c.nome)} <span class="s">${c.cod}</span></td><td>${c.pedidos}</td><td>${fHL(c.hl_cerveja)}</td>
+          <td>${fHL(c.hl_nab)}</td><td>${fRS(c.rs_mkp)}</td><td>${fHL(c.hl)}</td><td>${fRS(c.rs)}</td></tr>`).join("") + `</tbody></table>`
+      : `<p>Sem pedidos para a próxima entrega.</p>`);
+    if (fs.length)
+      h += `<h2>Itens em falta</h2><table><thead><tr><th>Cliente</th><th>Produto</th><th>Pedido</th><th>Qtd</th><th>R$</th></tr></thead><tbody>` +
+        fs.map(f => `<tr><td class="nome">${esc(f.cliente)}</td><td class="nome">${esc(f.produto)}</td><td>${f.pedido}</td><td>${nf0.format(f.qtd)}</td><td>${fRS2(f.rs)}</td></tr>`).join("") +
+        `</tbody></table>`;
+  }
+  return h + rodRel() + `</section>`;
 }
 
 iniciar();

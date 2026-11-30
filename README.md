@@ -66,6 +66,10 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
 ## Formas de abrir
 
 - **PC / celular:** o link do GitHub Pages. Clique num vendedor para ver os clientes e num cliente para ver os produtos.
+- **Exportar PDF** (botão no topo do painel): relatório de metas por **mesa** (Geral, Mesa A, Mesa B ou todas, uma por página) ou por **vendedor** (um, todos de uma mesa ou todos, um por página).
+  - Traz Meta, Real faturado, Venda do dia, Real + dia, %, Falta e Status das 6 metas, a venda da próxima entrega e, no da mesa, a tabela de vendedores.
+  - No de vendedor, marque "Incluir clientes da próxima entrega" para listar os clientes e os itens em falta.
+  - Abre a janela de impressão do navegador: escolha **Salvar como PDF**.
 - **TV da sala de vendas:** são 2 painéis. Escolha pelo link ou pela barra que aparece no canto quando o cursor do controle se mexe (some sozinha depois de 6 segundos).
 
   | Link (no final do endereço) | O que mostra |
