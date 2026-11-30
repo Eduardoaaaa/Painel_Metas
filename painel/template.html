@@ -282,13 +282,12 @@
   #rel { display: none; }
   @page { size: A4 portrait; margin: 12mm; }
   @media print {
-    html, body { background: #fff !important; color: #111 !important; }
+    html, body { background: #fff !important; }
     body > *:not(#rel) { display: none !important; }
     #rel { display: block !important; }
   }
   body.ver-rel > *:not(#rel) { display: none !important; }
-  body.ver-rel { background: #fff; }
-  body.ver-rel #rel { display: block; max-width: 186mm; margin: 0 auto; padding: 12mm 0; }
+  body.ver-rel #rel { display: block; max-width: 186mm; margin: 0 auto; padding: 12mm 8mm; background: #fff; }
   #rel { color: #111; font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #rel .pg { break-after: page; }
   #rel .pg:last-child { break-after: auto; }
