@@ -14,6 +14,7 @@
     --good: #0ca30c; --warning: #fab219; --critical: #e66767;
     --k-cerveja: #3987e5; --k-nab: #9085e9; --k-mkp: #199e70;
     --k-force: #d95926; --k-zero: #d55181; --k-pepsi: #c98500;
+    --k-devol: #5aa9b8; --k-contas: #a77fd6;
     --radius: 10px; --gap: 14px;
     font-size: 15px;
   }
@@ -109,6 +110,8 @@
   .extras-tit { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
   .extras-tit h2 { margin: 0; font-size: 1.1rem; }
   .rk-tot { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 6px; }
+  #rank3 { grid-template-columns: repeat(2, 1fr); }
+  #rank3 .rrow, #rank3 .rk .cab { grid-template-columns: minmax(0, 1fr) 16% 6.4rem 4.6rem 4.6rem 7.6rem; }
   .rk-tot strong { font-size: 2rem; font-variant-numeric: tabular-nums; }
   .rk-tot span.sec { font-size: .85rem; }
   .ok { color: var(--good); font-weight: 600; }
@@ -148,34 +151,37 @@
   #tv { display: none; }
   body.tv-resumo #tv { display: flex; flex-direction: column; gap: 22px; position: fixed; left: 0; top: 0;
     width: 1920px; height: 1080px; padding: 28px 40px 32px; transform-origin: 0 0; font-size: 20px; }
-  .tvh { display: flex; align-items: baseline; gap: 44px; }
+  .tvh { display: flex; align-items: baseline; gap: 28px; white-space: nowrap; }
   .tvh h1 { margin: 0; font-size: 40px; letter-spacing: .03em; color: var(--text); }
   .tvh .tvmesa-tit { font-size: 30px; color: var(--text); font-weight: 600; margin-right: auto; }
-  .tvh span { font-size: 24px; color: var(--text-2); }
+  .tvh span { font-size: 20px; color: var(--text-2); }
   .tvh b { color: var(--text); }
-  .tvgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 22px; }
+  .tvgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; gap: 18px; }
   .tvk { background: var(--surface); border: 1px solid var(--line); border-top: 8px solid var(--k);
     border-radius: 14px; padding: 16px 26px 20px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  .tvk h2 { margin: 0; font-size: 32px; display: flex; justify-content: space-between; align-items: baseline; }
+  .tvk h2 { margin: 0; font-size: 28px; display: flex; justify-content: space-between; align-items: baseline; }
   .tvk h2 small { font-size: 20px; color: var(--muted); font-weight: 400; }
   .tvk .tvpct { display: flex; align-items: center; gap: 20px; }
-  .tvk .tvpct strong { font-size: 100px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .tvk .tvpct .chip { font-size: 22px; padding: 4px 14px; }
+  .tvk .tvpct strong { font-size: 84px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tvk .tvpct .chip { font-size: 20px; padding: 4px 12px; }
+  .tvk .tvpct .unid { font-size: 22px; color: var(--text-2); font-weight: 400; }
   .tvk .bar { height: 16px; margin: 22px 0 4px; }
   .tvk .bar > b::after { font-size: 16px; top: -24px; }
-  .tvk .tvfalta { font-size: 30px; color: var(--text-2); }
+  .tvk .tvfalta { font-size: 24px; color: var(--text-2); }
   .tvk .tvfalta b { color: var(--text); font-variant-numeric: tabular-nums; }
   .tvk .tvmesas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: auto; }
-  .tvk .tvmesa { background: var(--surface-2); border-radius: 10px; padding: 8px 16px; font-size: 24px;
+  .tvk .tvmesa { background: var(--surface-2); border-radius: 10px; padding: 8px 10px; font-size: 18px;
     display: flex; justify-content: space-between; align-items: baseline; color: var(--text-2); }
-  .tvk .tvmesa strong { font-size: 34px; font-variant-numeric: tabular-nums; }
+  .tvk .tvmesa strong { font-size: 26px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tvk .tvmesa span { white-space: nowrap; margin-right: 6px; }
   .tvdia { display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px; }
   .tvdia div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 20px;
     font-size: 20px; color: var(--text-2); }
   .tvdia strong { display: block; font-size: 38px; color: var(--text); font-variant-numeric: tabular-nums; }
 
-  .tvk .tvmesa.neutro { font-size: 22px; gap: 10px; }
-  .tvk .tvmesa.neutro strong { color: var(--text); font-size: 28px; white-space: nowrap; }
+  .tvk .tvmesas.empilhado { grid-template-columns: 1fr; gap: 6px; }
+  .tvk .tvmesa.neutro { font-size: 18px; gap: 10px; padding: 6px 12px; }
+  .tvk .tvmesa.neutro strong { color: var(--text); font-size: 24px; white-space: nowrap; }
 
   /* ---------- TV, painel "detalhe por vendedor" (versão anterior) ----------
      O painel completo montado em 1920×1080, com 2 telas por mesa (metas principais e extras). */
@@ -202,7 +208,17 @@
   body.tv-det .rrow { padding: 3px 4px; }
   body.tv-det .grid3 .panel { padding: 10px 14px; }
   body.tv-det .grid3 td, body.tv-det .grid3 th { padding: 3px 6px; }
-  body.tv-det[data-pag="1"] #extras { display: none; }
+  body.tv-det[data-pag="1"] #extras, body.tv-det[data-pag="1"] #extras2,
+  body.tv-det[data-pag="2"] #extras2, body.tv-det[data-pag="3"] #extras { display: none; }
+  body.tv-det[data-pag="3"] .cards, body.tv-det[data-pag="3"] .strip, body.tv-det[data-pag="3"] #rank,
+  body.tv-det[data-pag="3"] .grid3 { display: none; }
+  body.tv-det[data-pag="3"] .rrow { padding: 13px 4px; font-size: 1.05rem; }
+  body.tv-det[data-pag="3"] .rk { padding: 14px 16px 8px; }
+  body.tv-det[data-pag="3"] .rk-tot strong { font-size: 3rem; }
+  body.tv-det[data-pag="3"] .mbar { height: 16px; }
+  body.tv-det[data-pag="3"] .rk h2 { font-size: 1.4rem; }
+  body.tv-det[data-pag="3"] #rank3 { grid-template-columns: repeat(2, 1fr); }
+  body.tv-det[data-pag="3"] #rank3 .rrow, body.tv-det[data-pag="3"] #rank3 .rk .cab { grid-template-columns: minmax(0, 1fr) 16% 6.6rem 5rem 5rem 8.2rem; }
   body.tv-det[data-pag="2"] .cards, body.tv-det[data-pag="2"] .strip, body.tv-det[data-pag="2"] #rank,
   body.tv-det[data-pag="2"] .grid3 { display: none; }
   body.tv-det[data-pag="2"] .rrow { padding: 13px 4px; font-size: 1.05rem; }
@@ -237,7 +253,7 @@
     .strip { grid-template-columns: repeat(3, 1fr); }
   }
   @media (max-width: 900px) {
-    .cards, .grid2, .rank { grid-template-columns: 1fr; }
+    .cards, .grid2, .rank, #rank3 { grid-template-columns: 1fr; }
     .strip { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 700px) {
@@ -245,8 +261,8 @@
     .big { font-size: 2.2rem; }
     header .grow { display: none; }
     .tabs { width: 100%; } .tabs button { flex: 1; }
-    .ctrl { width: 100%; } .ctrl select { flex: 1; }
-    .rrow { grid-template-columns: repeat(4, 1fr); row-gap: 2px; }
+    .ctrl { width: 100%; flex-wrap: wrap; } .ctrl select { flex: 1 1 100%; } .ctrl button { flex: 1; }
+    .rrow, #rank3 .rrow { grid-template-columns: repeat(4, 1fr); row-gap: 2px; }
     .rrow .bw { display: none; }
     .rrow > * { border-left: 0 !important; padding: 0 !important; display: block; text-align: left; }
     .rrow [data-l]::before { content: attr(data-l); display: block; font-size: .68rem; color: var(--muted); font-weight: 400; }
@@ -292,11 +308,13 @@
   #rel .pg { break-after: page; }
   #rel .pg:last-child { break-after: auto; }
   #rel header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; }
-  #rel h1 { margin: 0; font-size: 16pt; }
+  #rel h1 { margin: 0; font-size: 16pt; color: #111; }
   #rel h1 small { display: block; font-size: 9pt; font-weight: 400; color: #555; letter-spacing: .04em; text-transform: uppercase; }
   #rel .meta-info { text-align: right; font-size: 8.5pt; color: #444; line-height: 1.45; }
   #rel h2 { font-size: 11.5pt; margin: 14px 0 6px; }
   #rel table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  #rel table.tvend { font-size: 8pt; }
+  #rel table.tvend th, #rel table.tvend td { padding: 3px 3px; }
   #rel th, #rel td { border: 1px solid #c9c9c9; padding: 4px 6px; text-align: center; white-space: nowrap; }
   #rel th { background: #f0f0f0; font-weight: 600; font-size: 8.5pt; }
   #rel td:first-child, #rel th:first-child { text-align: left; }
@@ -354,6 +372,11 @@
     <div class="rank" id="rank2"></div>
   </section>
 
+  <section id="extras2">
+    <div class="extras-tit"><h2>Devolução e contas a receber</h2><span class="muted">Quanto menor, melhor: a meta é um teto em %. Total da mesa = meta do gerente (GV) na planilha.</span></div>
+    <div class="rank" id="rank3"></div>
+  </section>
+
   <section class="grid3">
     <div class="panel"><h2>Faltas da próxima entrega <span class="muted" id="faltasQtd" style="font-weight:400"></span></h2><div id="faltas"></div></div>
   </section>
@@ -374,7 +397,7 @@
 <nav id="tvSel" aria-label="Escolher painel da TV">
   <div><span>Painel</span><button data-modo="resumo">Resumo</button><button data-modo="detalhe">Detalhe por vendedor</button></div>
   <div id="tvSelMesa"><span>Mesa</span></div>
-  <div id="tvSelTela"><span>Tela</span><button data-tela="alternar">Alternar a cada 30 s</button><button data-tela="principais">Fixa: metas principais</button><button data-tela="extras">Fixa: metas extras</button></div>
+  <div id="tvSelTela"><span>Tela</span><button data-tela="alternar">Alternar a cada 30 s</button><button data-tela="principais">Fixa: metas principais</button><button data-tela="extras">Fixa: metas extras</button><button data-tela="teto">Fixa: devolução e contas</button></div>
 </nav>
 
 <div id="det" role="dialog" aria-modal="true">
@@ -407,10 +430,25 @@ const PAYLOAD = /*__PAYLOAD__*/null;
 const CHAVE_LS = "resumo_ao_vivo_chave";
 const KPIS = ["Cerveja", "NAB", "MKP"];
 const EXTRAS = ["Force", "NAB Zero P2", "Pepsi P2"];
-const TODOS = [...KPIS, ...EXTRAS];
-const UN = { Cerveja: "HL", NAB: "HL", MKP: "R$", Force: "pts", "NAB Zero P2": "HL", "Pepsi P2": "HL" };
-const KID = { Cerveja: "cerveja", NAB: "nab", MKP: "mkp", Force: "force", "NAB Zero P2": "zero", "Pepsi P2": "pepsi" };
-const ROT_UN = { HL: "Volume HL", "R$": "Faturamento R$", pts: "Pontos" };
+const INVERSOS = ["Devolução", "Contas a receber"];
+const TODOS = [...KPIS, ...EXTRAS, ...INVERSOS];
+const UN = { Cerveja: "HL", NAB: "HL", MKP: "R$", Force: "pts", "NAB Zero P2": "HL", "Pepsi P2": "HL", "Devolução": "%", "Contas a receber": "%" };
+const KID = { Cerveja: "cerveja", NAB: "nab", MKP: "mkp", Force: "force", "NAB Zero P2": "zero", "Pepsi P2": "pepsi", "Devolução": "devol", "Contas a receber": "contas" };
+const ROT_UN = { HL: "Volume HL", "R$": "Faturamento R$", pts: "Pontos", "%": "% · menor é melhor" };
+const INV = new Set(INVERSOS);
+const nfP2 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fPctP = v => v == null ? "—" : nfP2.format(v * 100) + "%";          // 0,0032 -> 0,32%
+const fPP = v => nfP2.format(Math.abs(v) * 100) + " p.p.";                // pontos percentuais
+/* status de qualquer meta: metas-teto comparam real x teto; as demais, % x ritmo */
+function st(x) {
+  if (!x || !x.inverso) return status(x ? x.pct : null);
+  if (x.bateu == null) return { c: "st-none", t: "Sem meta", i: "–" };
+  return x.bateu ? { c: "st-good", t: "Dentro", i: "✓" } : { c: "st-critical", t: "Acima", i: "✗" };
+}
+/* valor principal: % da meta, ou o real em % nas metas-teto */
+const fVal = x => !x ? "—" : x.inverso ? fPctP(x.real) : fPct(x.pct);
+const fFolga = x => x.folga == null ? "—" : x.bateu ? `folga ${fPP(x.folga)}` : `${fPP(x.folga)} acima`;
+const fPremio = x => x.premio ? ` · R$ ${nf0.format(x.premio)}` : "";
 const P2 = new Set(["NAB Zero P2", "Pepsi P2"]), HL_PACOTE = 0.12;
 const COL = { Cerveja: "hl_cerveja", NAB: "hl_nab", MKP: "rs_mkp" };
 const params = new URLSearchParams(location.search);
@@ -419,7 +457,7 @@ let D = null, aba = "GERAL", vendSel = "", pagina = 1;
 // ?tv ou ?tv=resumo -> resumo fixo; ?tv=detalhe -> painel com vendedores. &mesa=geral|a|b|rodizio
 const TV_MODO = (params.get("tv") || "").toLowerCase() === "detalhe" ? "detalhe" : "resumo";
 // detalhe: &tela=principais|extras deixa a tela parada; sem o parâmetro alterna a cada 30 s
-const TV_TELA = { principais: 1, extras: 2 }[(params.get("tela") || "").toLowerCase()] || 0;
+const TV_TELA = { principais: 1, extras: 2, teto: 3 }[(params.get("tela") || "").toLowerCase()] || 0;
 
 /* ---------------- formatação ---------------- */
 const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
@@ -504,11 +542,23 @@ function somarKpis(vs) {
   const out = {};
   for (const n of TODOS) {
     const c = vs.filter(v => v.kpis[n] && v.kpis[n].meta != null);
+    if (INV.has(n)) { out[n] = somarInverso(vs, c, n); continue; }
     out[n] = c.length ? kpi(n, c.reduce((a, v) => a + v.kpis[n].meta, 0), c.reduce((a, v) => a + v.kpis[n].real, 0),
                             c.reduce((a, v) => a + v.kpis[n].dia, 0)) : kpi(n, null, null, 0);
     out[n].unidade = UN[n];
   }
   return out;
+}
+/* Meta-teto do grupo: 1 vendedor -> o dele; a mesa inteira -> meta do GV; outros -> só quantos ficaram dentro. */
+function somarInverso(vs, c, n) {
+  const dentro = c.filter(v => v.kpis[n].bateu).length, total = c.length;
+  if (vs.length === 1 && c.length === 1) return { ...c[0].kpis[n] };
+  const ms = [...new Set(vs.map(v => v.mesa))];
+  if (ms.length === 1 && D.mesas[ms[0]]) {
+    const daMesa = D.vendedores.filter(v => v.mesa === ms[0] && v.kpis[n] && v.kpis[n].meta != null);
+    if (daMesa.length === c.length) return { ...D.mesas[ms[0]].kpis[n], dentro, total };
+  }
+  return { inverso: true, unidade: "%", meta: null, real: null, bateu: null, folga: null, premio: null, dentro, total };
 }
 function somarDia(vs) {
   const r = { rs: 0, hl: 0, pedidos: 0, clientes: 0 };
@@ -557,6 +607,7 @@ function render() {
   renderStrip(somarDia(vs), fs);
   renderRank("rank", vs, KPIS, false);
   renderRank("rank2", vs, EXTRAS, true);
+  renderRank("rank3", vs, INVERSOS, true);
   renderFaltas(fs);
 }
 
@@ -592,6 +643,7 @@ function renderStrip(d, fs) {
 
 /* Um quadro por meta: mesas no topo, vendedores do maior para o menor %. */
 function linhaRank(nome, x, n, attrs, cls) {
+  if (INV.has(n)) return linhaTeto(nome, x, attrs, cls);
   const s = status(x.pct), larg = x.pct == null ? 0 : Math.min(x.pct, 1) * 100;
   return `<div class="rrow ${cls}" ${attrs}>
     <span class="nm">${nome}</span>
@@ -602,6 +654,20 @@ function linhaRank(nome, x, n, attrs, cls) {
     <span class="v" data-l="Real" title="${UN[n] === "pts" ? "Real da planilha" : `Real faturado ${fNum(x.real, n)} + venda do dia ${fNum(x.dia, n)}`}">${fNum(x.projetado, n)}</span>
     <span class="f" data-l="${P2.has(n) ? "Faltam" : "Falta"}">${fFalta(x, n)}</span></div>`;
 }
+/* Meta-teto: barra vai de 0 a 2× o teto (a marca no meio é o teto). */
+function linhaTeto(nome, x, attrs, cls) {
+  const s = st(x);
+  const larg = x.real == null || !x.meta ? 0 : Math.min(x.real / (2 * x.meta), 1) * 100;
+  const stTxt = x.bateu == null && x.total ? `${x.dentro}/${x.total}` : `${s.i}${fPremio(x)}`;
+  return `<div class="rrow ${cls}" ${attrs}>
+    <span class="nm">${nome}</span>
+    <span class="bw"><span class="mbar" title="Real ${fPctP(x.real)} · teto ${fPctP(x.meta)}">
+      <i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i><b style="left:calc(50% - 1px)"></b></span></span>
+    <span class="p ${s.c}" data-l="Status" title="${x.total ? `${x.dentro} de ${x.total} vendedores dentro` : ""}">${stTxt}</span>
+    <span class="v" data-l="Teto">${fPctP(x.meta)}</span>
+    <span class="v" data-l="Real">${fPctP(x.real)}</span>
+    <span class="f" data-l="Folga">${fFolga(x)}</span></div>`;
+}
 function renderRank(id, vs, lista, comTotal) {
   const tot = somarKpis(vs);
   document.getElementById(id).innerHTML = lista.map(n => {
@@ -609,21 +675,30 @@ function renderRank(id, vs, lista, comTotal) {
     const mesas = [...new Set(comMeta.map(v => v.mesa))];
     let h = `<article class="rk" style="--k:var(--k-${KID[n]})">
       <h2><i class="dot"></i>${n} <small>${ROT_UN[UN[n]]}</small></h2>`;
-    if (comTotal) {
+    if (comTotal && INV.has(n)) {
+      const x = tot[n], s = st(x);
+      h += x.meta == null
+        ? `<div class="rk-tot"><strong>${x.dentro}/${x.total}</strong><span class="sec">vendedores dentro da meta</span></div>`
+        : `<div class="rk-tot"><strong class="${s.c}">${fPctP(x.real)}</strong><span class="chip ${s.c}">${s.i} ${s.t}</span>
+          <span class="sec">teto ${fPctP(x.meta)} · ${fFolga(x)}${x.premio ? ` · prêmio R$ ${nf0.format(x.premio)}` : ""} · ${x.dentro}/${x.total} vendedores dentro</span></div>`;
+    } else if (comTotal) {
       const x = tot[n], st = status(x.pct);
       h += `<div class="rk-tot"><strong>${fPct(x.pct)}</strong><span class="chip ${st.c}">${st.i} ${st.t}</span>
         <span class="sec">${fUn(x.projetado, UN[n])} de ${fUn(x.meta, UN[n])}${UN[n] === "pts" ? "" : ` · dia + ${fUn(x.dia, UN[n])}`}</span></div>`;
     }
     if (!comMeta.length) return h + `<div class="vazio">Sem meta na planilha.</div></article>`;
-    h += `<div class="cab"><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span><span>Atingimento</span><span>%</span><span>Meta</span><span>Real</span><span>${P2.has(n) ? "Faltam" : "Falta"}</span></div>`;
+    h += `<div class="cab"><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span>${INV.has(n) ? "<span>Real × teto</span><span>Status</span><span>Teto</span><span>Real</span><span>Folga</span>"
+             : `<span>Atingimento</span><span>%</span><span>Meta</span><span>Real</span><span>${P2.has(n) ? "Faltam" : "Falta"}</span>`}</div>`;
     if (!vendSel) {
       for (const m of mesas) {
         const gv = comMeta.filter(v => v.mesa === m);
-        h += linhaRank(`${esc(m.replace(/^MESA/, "Mesa"))} <small>${esc(gv[0].gerente)}</small>`, somarKpis(gv)[n], n, "", "mesa");
+        const xm = INV.has(n) ? { ...D.mesas[m].kpis[n], ...somarInverso(gv, gv, n) } : somarKpis(gv)[n];
+        h += linhaRank(`${esc(m.replace(/^MESA/, "Mesa"))} <small>${esc(gv[0].gerente)}${INV.has(n) ? " (GV)" : ""}</small>`, xm, n, "", "mesa");
       }
       h += `<div class="sep"></div>`;
     }
-    const ord = [...comMeta].sort((a, b) => (b.kpis[n].pct ?? -1) - (a.kpis[n].pct ?? -1));
+    const ord = INV.has(n) ? [...comMeta].sort((a, b) => a.kpis[n].real - b.kpis[n].real)   // menor = melhor
+                           : [...comMeta].sort((a, b) => (b.kpis[n].pct ?? -1) - (a.kpis[n].pct ?? -1));
     h += ord.map(v => linhaRank(`<small>${v.setor}</small>${esc(v.nome)}`, v.kpis[n], n,
                                `data-s="${v.setor}" title="${esc(v.nome)} · ${esc(v.mesa)}"`, TV ? "" : "click")).join("");
     return h + `</article>`;
@@ -664,7 +739,7 @@ function abrirVendedor(setor) {
       <td data-l="Total HL" class="num">${fHL(c.hl)}</td><td data-l="Total R$" class="num">${fRS(c.rs)}</td></tr>`).join("") + "</tbody></table>"
     : `<div class="vazio">Sem pedidos para a próxima entrega.</div>`;
   abrirDet(`${v.setor} · ${v.nome}`, `${esc(v.mesa)} · ${esc(v.gerente)} · Dia: <b>${fRS(v.dia.rs)}</b> · <b>${fHL(v.dia.hl)} HL</b> · ${v.dia.pedidos} pedido(s) · ${cs.length} cliente(s)` +
-    TODOS.map(n => { const x = v.kpis[n]; return !x || x.pct == null ? "" : ` · ${n} <b class="${status(x.pct).c}">${fPct(x.pct)}</b>`; }).join(""), corpo);
+    TODOS.map(n => { const x = v.kpis[n]; return !x || (x.pct == null && x.bateu == null) ? "" : ` · ${n} <b class="${st(x).c}">${fVal(x)}</b>`; }).join(""), corpo);
   document.querySelectorAll("#detCorpo tr.click").forEach(e => e.onclick = () => abrirCliente(setor, +e.dataset.c));
 }
 function abrirCliente(setor, cod) {
@@ -702,7 +777,8 @@ function renderTv(mesa) {
   const vs = mesa === "GERAL" ? D.vendedores : D.vendedores.filter(v => v.mesa === mesa);
   const tot = somarKpis(vs), mesas = Object.keys(D.mesas);
   document.getElementById("tvGrid").innerHTML = TODOS.map(n => {
-    const x = tot[n], s = status(x.pct), un = UN[n];
+    const x = tot[n], s = st(x), un = UN[n];
+    if (INV.has(n)) return blocoTeto(n, x, mesa, mesas);
     const larg = x.pct == null ? 0 : Math.min(x.pct, 1) * 100;
     let falta;
     if (x.falta == null) falta = "Sem meta";
@@ -712,8 +788,8 @@ function renderTv(mesa) {
     let rodape;
     if (mesa === "GERAL") {
       rodape = mesas.map(m => {
-        const y = somarKpis(D.vendedores.filter(v => v.mesa === m))[n], st = status(y.pct);
-        return `<div class="tvmesa"><span>${esc(nomeMesa(m))}</span><strong class="${st.c}">${st.i} ${fPct(y.pct)}</strong></div>`;
+        const y = somarKpis(D.vendedores.filter(v => v.mesa === m))[n], sy = status(y.pct);
+        return `<div class="tvmesa"><span>${esc(nomeMesa(m))}</span><strong class="${sy.c}">${sy.i} ${fPct(y.pct)}</strong></div>`;
       }).join("");
     } else {
       rodape = `<div class="tvmesa neutro"><span>Meta</span><strong>${fUn(x.meta, un)}</strong></div>` +
@@ -726,7 +802,7 @@ function renderTv(mesa) {
       <div class="bar"><i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i>
         <b style="left:calc(${D.ritmo * 100}% - 1px)" data-l="ritmo ${fPct(D.ritmo)}"></b></div>
       <div class="tvfalta">${falta}</div>
-      <div class="tvmesas">${rodape}</div></article>`;
+      <div class="tvmesas${mesa === "GERAL" ? "" : " empilhado"}">${rodape}</div></article>`;
   }).join("");
 
   const setores = new Set(vs.map(v => v.setor));
@@ -737,7 +813,29 @@ function renderTv(mesa) {
   document.getElementById("tvDia").innerHTML = t.map(([a, b]) => `<div>${a}<strong>${b}</strong></div>`).join("");
 }
 
-/* Detalhe por vendedor: cada mesa tem 2 telas (metas principais e extras). */
+/* Bloco da TV para meta-teto (Devolução / Contas a receber). */
+function blocoTeto(n, x, mesa, mesas) {
+  const s = st(x);
+  const larg = x.real == null || !x.meta ? 0 : Math.min(x.real / (2 * x.meta), 1) * 100;
+  const grande = x.meta == null ? `<strong>${x.dentro}/${x.total}</strong><span class="unid">dentro</span>`
+                                : `<strong class="${s.c}">${fPctP(x.real)}</strong><span class="chip ${s.c}">${s.i} ${s.t}</span>`;
+  const linha = x.meta == null ? `Teto por vendedor · ${x.dentro} de ${x.total} dentro`
+                               : `Teto <b>${fPctP(x.meta)}</b> · ${fFolga(x)}`;
+  const rodape = mesa === "GERAL"
+    ? mesas.map(m => { const y = D.mesas[m].kpis[n], sy = st(y);
+        return `<div class="tvmesa"><span>${esc(nomeMesa(m))}</span><strong class="${sy.c}">${sy.i} ${fPctP(y.real)}</strong></div>`; }).join("")
+    : `<div class="tvmesa neutro"><span>Vendedores</span><strong>${x.dentro}/${x.total} dentro</strong></div>` +
+      `<div class="tvmesa neutro"><span>Prêmio GV</span><strong>${x.premio ? "R$ " + nf0.format(x.premio) : "—"}</strong></div>`;
+  return `<article class="tvk" style="--k:var(--k-${KID[n]})">
+    <h2>${n} <small>menor é melhor</small></h2>
+    <div class="tvpct">${grande}</div>
+    <div class="bar"><i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i>
+      ${x.meta == null ? "" : `<b style="left:calc(50% - 1px)" data-l="teto ${fPctP(x.meta)}"></b>`}</div>
+    <div class="tvfalta">${linha}</div>
+    <div class="tvmesas${mesa === "GERAL" ? "" : " empilhado"}">${rodape}</div></article>`;
+}
+
+/* Detalhe por vendedor: cada mesa tem 3 telas (metas principais, extras e devolução/contas). */
 function irTela(t) {
   aba = t[0]; pagina = t[1];
   document.body.dataset.pag = pagina;
@@ -762,7 +860,7 @@ function montarSeletor(mesa) {
   boxMesa.innerHTML = `<span>Mesa</span>` + opcoes.map(m =>
     `<button data-mesa="${esc(param(m))}" class="${m === mesa ? "on" : ""}">${esc(nomeMesa(m))}</button>`).join("");
   sel.querySelectorAll("[data-modo]").forEach(b => b.classList.toggle("on", b.dataset.modo === TV_MODO));
-  const telaAtual = ["alternar", "principais", "extras"][TV_TELA];
+  const telaAtual = ["alternar", "principais", "extras", "teto"][TV_TELA];
   sel.querySelectorAll("[data-tela]").forEach(b => b.classList.toggle("on", b.dataset.tela === telaAtual));
   document.getElementById("tvSelTela").style.display = TV_MODO === "detalhe" ? "" : "none";
   sel.onclick = e => {
@@ -805,7 +903,7 @@ function modoTv() {
     return;
   }
   const mesas = mesa === "RODIZIO" ? ["GERAL", ...Object.keys(D.mesas)] : [mesa];
-  const telas = mesas.flatMap(a => TV_TELA ? [[a, TV_TELA]] : [[a, 1], [a, 2]]);
+  const telas = mesas.flatMap(a => TV_TELA ? [[a, TV_TELA]] : [[a, 1], [a, 2], [a, 3]]);
   let i = 0, t0 = Date.now();
   irTela(telas[0]);
   const prog = document.getElementById("tvProg");
@@ -875,7 +973,7 @@ function cabRel(titulo, sub) {
     <div class="meta-info">Base atualizada: <b>${esc(D.atualizado_em)}</b><br>Próxima entrega: <b>${fData(D.proxima_entrega)}</b><br>
     Ritmo esperado: <b>${fPct(D.ritmo)}</b> (dia ${feitos} de ${D.dias_mes}) · ${D.dias_restantes} dia(s) restante(s)</div></header>`;
 }
-function statusTxt(x) { const s = status(x.pct); return `<span class="${s.c}">${s.i} ${s.t}</span>`; }
+function statusTxt(x) { const s = st(x); return `<span class="${s.c}">${s.i} ${s.t}</span>`; }
 function faltaTxt(x, n) {
   if (x.falta == null) return "—";
   if (x.bateu) return `<span class="ok">✓ bateu</span>`;
@@ -885,6 +983,13 @@ function tabelaMetas(k) {
   return `<table><thead><tr><th>Meta</th><th>Meta</th><th>Real faturado</th><th>Venda do dia</th><th>Real + dia</th><th>%</th><th>Falta</th><th>Status</th></tr></thead><tbody>` +
     TODOS.map(n => {
       const x = k[n], un = UN[n];
+      if (x && INV.has(n)) {
+        const nomeK = `<td><i class="k" style="background:var(--k-${KID[n]})"></i>${n} <span class="s">% · menor é melhor</span></td>`;
+        if (x.meta == null)
+          return `<tr>${nomeK}<td colspan="7">${x.total ? `${x.dentro} de ${x.total} vendedores dentro da meta` : "Sem meta"}</td></tr>`;
+        return `<tr>${nomeK}<td>${fPctP(x.meta)} <span class="s">teto</span></td><td>${fPctP(x.real)}</td><td>—</td><td><b>${fPctP(x.real)}</b></td>
+          <td>—</td><td>${fFolga(x)}${x.premio ? `<span class="s">prêmio R$ ${nf0.format(x.premio)}</span>` : ""}</td><td>${statusTxt(x)}</td></tr>`;
+      }
       if (!x || x.meta == null) return `<tr><td><i class="k" style="background:var(--k-${KID[n]})"></i>${n}</td><td colspan="7" class="st-none">Sem meta</td></tr>`;
       return `<tr><td><i class="k" style="background:var(--k-${KID[n]})"></i>${n} <span class="s">${ROT_UN[un]}</span></td>
         <td>${fUn(x.meta, un)}</td><td>${fUn(x.real, un)}</td><td>${un === "pts" ? "— (só o real)" : "+ " + fUn(x.dia, un)}</td>
@@ -898,7 +1003,7 @@ function blocoDia(d, fs) {
     <div>Faltas (${fs.length} ite${fs.length === 1 ? "m" : "ns"})<strong>${fRS(frs)}</strong></div></div>`;
 }
 const rodRel = () => `<div class="rod">Real + dia = real faturado da planilha + venda da próxima entrega. Force mostra só o real da planilha.
-  NAB Zero P2 e Pepsi P2: 1 pacote = 0,12 HL. Status comparado ao ritmo esperado do mês. Gerado em ${new Date().toLocaleString("pt-BR")}.</div>`;
+  NAB Zero P2 e Pepsi P2: 1 pacote = 0,12 HL. Devolução e Contas a receber: teto em %, quanto menor melhor (mesa = meta do GV). Status comparado ao ritmo esperado do mês. Gerado em ${new Date().toLocaleString("pt-BR")}.</div>`;
 
 function relMesa(m) {
   const vs = (m === "GERAL" ? D.vendedores : D.vendedores.filter(v => v.mesa === m))
@@ -907,11 +1012,12 @@ function relMesa(m) {
   const titulo = m === "GERAL" ? "Geral (todas as mesas)" : nomeMesa(m);
   const sub = m === "GERAL" ? "" : `Gerente: ${D.mesas[m].gerente}`;
   const ord = [...vs].sort((a, b) => (b.kpis.Cerveja.pct ?? -1) - (a.kpis.Cerveja.pct ?? -1));
-  const tabVend = `<table><thead><tr><th>Vendedor</th>${TODOS.map(n => `<th>${n}<span class="s">${ROT_UN[UN[n]]}</span></th>`).join("")}</tr></thead><tbody>` +
+  const tabVend = `<table class="tvend"><thead><tr><th>Vendedor</th>${TODOS.map(n => `<th>${n}<span class="s">${ROT_UN[UN[n]]}</span></th>`).join("")}</tr></thead><tbody>` +
     ord.map(v => `<tr><td class="nome">${v.setor} · ${esc(v.nome)}${m === "GERAL" ? `<span class="s">${esc(nomeMesa(v.mesa))}</span>` : ""}</td>` +
       TODOS.map(n => {
         const x = v.kpis[n];
         if (!x || x.meta == null) return `<td class="st-none">—</td>`;
+        if (INV.has(n)) { const si = st(x); return `<td><span class="${si.c}">${si.i} ${fPctP(x.real)}</span><span class="s">teto ${fPctP(x.meta)}</span></td>`; }
         const s = status(x.pct);
         const fal = x.bateu ? "bateu" : P2.has(n) ? `falta ${nf0.format(x.pacotes_falta)} pac.` : `falta ${fNum(x.falta, n)}`;
         return `<td><span class="${s.c}">${s.i} ${fPct(x.pct)}</span><span class="s">${fal}</span></td>`;
