@@ -143,3 +143,28 @@ def test_ler_metas_gv(tmp_path):
     b = g[(g.kpi == "CONTAS_RECEBER") & (g.mesa == "MESA B")].iloc[0]
     assert b.meta == 0.005 and b.real == pytest.approx(0.00914) and b.premio == 0
     assert len(g) == 4
+
+
+def test_kpi_lateral_titulos_novos():
+    from painel.dados import _kpi_lateral
+    assert _kpi_lateral("VOLUME HE - R$ 100") == "HE"
+    assert _kpi_lateral("COBERTURA MATCH - R$ 100") == "COBERTURA_MATCH"
+    assert _kpi_lateral("VOLUME DE NAB ZERO P2 - R$ 100,00") == "NAB_ZERO"
+    assert _kpi_lateral("CHEQUES") is None  # "HE" só como palavra solta
+
+
+def test_ler_produtos_coluna_he(tmp_path):
+    from painel.dados import ler_produtos
+    arq = tmp_path / "p.xlsx"
+    pd.DataFrame([{"Cod": 1, "Nom_Prod": "Corona", "Nome Marca": "Corona", "Tipo Prod": "Cerveja TT", "HE ?": "HE"},
+                  {"Cod": 2, "Nom_Prod": "Skol", "Nome Marca": "Skol", "Tipo Prod": "Cerveja TT", "HE ?": None}]
+                 ).to_excel(arq, index=False)
+    p = ler_produtos(arq).set_index("cod")
+    assert bool(p.loc[1, "he"]) and not bool(p.loc[2, "he"])
+
+
+def test_ler_produtos_sem_coluna_he(tmp_path):
+    from painel.dados import ler_produtos
+    arq = tmp_path / "p.xlsx"
+    pd.DataFrame([{"Cod": 1, "Nom_Prod": "Skol", "Nome Marca": "Skol", "Tipo Prod": "Cerveja TT"}]).to_excel(arq, index=False)
+    assert not ler_produtos(arq)["he"].any()

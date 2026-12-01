@@ -277,3 +277,39 @@ def test_inverso_sem_gv_mesa_fica_so_com_contagem():
     d = montar_dados(vendas(item()), PRODUTOS, METAS_INV, EQUIPE, DIAS_NOV, datetime(2026, 11, 26))
     a = d["mesas"]["MESA A"]["kpis"]["Devolução"]
     assert a["meta"] is None and a["dentro"] == 1 and a["total"] == 1
+
+
+def test_volume_he_soma_venda_do_dia():
+    prod = PRODUTOS.assign(he=[False, False, False, False, False])
+    prod = pd.concat([prod, pd.DataFrame([{"cod": 9, "nom_prod": "Corona", "nome_marca": "Corona",
+                                           "tipo_prod": "Cerveja TT", "he": True}])], ignore_index=True)
+    metas = pd.concat([METAS, pd.DataFrame([
+        {"kpi": "HE", "cod": 101, "nome": "ANA", "mesa": "MESA A", "nivel": "", "gerente": "Daniel", "meta": 10.0, "real": 6.0}])],
+        ignore_index=True)
+    d = montar_dados(vendas(item(produto=9, hl=1.5), item(produto=1, hl=2.0)), prod, metas, EQUIPE, DIAS_NOV,
+                     datetime(2026, 11, 26))
+    he = next(x for x in d["vendedores"] if x["setor"] == 101)["kpis"]["Volume HE"]
+    assert he["dia"] == 1.5 and he["projetado"] == 7.5 and he["unidade"] == "HL" and he["falta"] == 2.5
+    assert d["kpis"]["Cerveja"]["dia"] == 3.5  # HE continua contando em Cerveja
+
+
+METAS_COB = pd.concat([METAS, pd.DataFrame([
+    {"kpi": "COBERTURA_MATCH", "cod": 101, "nome": "ANA", "mesa": "MESA A", "nivel": "", "gerente": "Daniel",
+     "meta": 0.9, "real": 0.95, "premio": 100.0},
+    {"kpi": "COBERTURA_MATCH", "cod": 201, "nome": "BETO", "mesa": "MESA B", "nivel": "", "gerente": "Adriana",
+     "meta": 0.9, "real": 0.2, "premio": 0.0},
+])], ignore_index=True)
+GV_COB = pd.DataFrame([{"kpi": "COBERTURA_MATCH", "mesa": "MESA B", "gerente": "Adriana", "meta": 0.9, "real": 0.4,
+                        "premio": 0.0}])
+
+
+def test_cobertura_maior_e_melhor():
+    d = montar_dados(vendas(item()), PRODUTOS, METAS_COB, EQUIPE, DIAS_NOV, datetime(2026, 11, 26), gv=GV_COB)
+    ana = next(x for x in d["vendedores"] if x["setor"] == 101)["kpis"]["Cobertura Match"]
+    beto = next(x for x in d["vendedores"] if x["setor"] == 201)["kpis"]["Cobertura Match"]
+    assert ana["maior"] and ana["bateu"] is True and ana["folga"] == pytest.approx(0.05) and ana["dia"] == 0.0
+    assert beto["bateu"] is False and beto["folga"] == pytest.approx(-0.7)
+    b = d["mesas"]["MESA B"]["kpis"]["Cobertura Match"]
+    assert b["real"] == pytest.approx(0.4) and b["bateu"] is False
+    g = d["kpis"]["Cobertura Match"]
+    assert g["meta"] is None and g["dentro"] == 1 and g["total"] == 2

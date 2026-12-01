@@ -9,15 +9,18 @@ import pandas as pd
 
 KPI_NOMES = {"CERVEJA": "Cerveja", "NAB": "NAB", "MKP": "MKP",
              "FORCE": "Force", "NAB_ZERO": "NAB Zero P2", "PEPSI_P2": "Pepsi P2",
-             "DEVOLUCAO": "Devolução", "CONTAS_RECEBER": "Contas a receber"}
+             "HE": "Volume HE",
+             "DEVOLUCAO": "Devolução", "CONTAS_RECEBER": "Contas a receber", "COBERTURA_MATCH": "Cobertura Match"}
 # Force não tem coluna: mostra só o REAL da planilha (sem venda do dia)
 KPI_COLUNA = {"Cerveja": "hl_cerveja", "NAB": "hl_nab", "MKP": "rs_mkp", "Force": None,
               "NAB Zero P2": "hl_nab_zero", "Pepsi P2": "hl_pepsi_p2",
-              "Devolução": None, "Contas a receber": None}
+              "Volume HE": "hl_he", "Devolução": None, "Contas a receber": None, "Cobertura Match": None}
 KPI_UNIDADE = {"Cerveja": "HL", "NAB": "HL", "MKP": "R$", "Force": "pts", "NAB Zero P2": "HL", "Pepsi P2": "HL",
-               "Devolução": "%", "Contas a receber": "%"}
-# metas "quanto menor, melhor": a meta é um teto (% da planilha); bate quem fica abaixo
-KPIS_INVERSOS = {"Devolução", "Contas a receber"}
+               "Volume HE": "HL", "Devolução": "%", "Contas a receber": "%", "Cobertura Match": "%"}
+# metas em % só com o real da planilha; total da mesa = linha do GV. "Inversos" no código por
+# histórico: Devolução e Contas a receber são teto (menor é melhor); Cobertura Match é piso (maior é melhor)
+KPIS_INVERSOS = {"Devolução", "Contas a receber", "Cobertura Match"}
+KPIS_MAIOR_MELHOR = {"Cobertura Match"}
 HL_POR_PACOTE = 0.12  # caixa C/6 de 2L
 KPIS_P2 = {"NAB Zero P2", "Pepsi P2"}
 FORA = {"CANCELADO", "REJEITADO"}
@@ -81,6 +84,8 @@ def _classificar(df: pd.DataFrame, produtos: pd.DataFrame, p2: pd.DataFrame | No
     m["rs_mkp"] = rs.where(mkp, 0.0)
     m["hl_nab_zero"] = hl.where(grupo_p2 == "NAB_ZERO", 0.0)
     m["hl_pepsi_p2"] = hl.where(grupo_p2 == "PEPSI_P2", 0.0)
+    he = m["he"].fillna(False).astype(bool) if "he" in m.columns else pd.Series(False, index=m.index)
+    m["hl_he"] = hl.where(he, 0.0)
     m["categoria"] = None
     m.loc[cerveja, "categoria"] = "Cerveja"
     m.loc[tipo == "nab", "categoria"] = "NAB"
@@ -132,11 +137,18 @@ def _num_ou_none(v):
     return None if v is None or pd.isna(v) else float(v)
 
 
-def _kpi_inverso(meta: float | None, real: float | None, premio, dentro: int, total: int) -> dict:
-    """Meta-teto: bate quem fica com o real <= meta. folga > 0 = abaixo do teto; < 0 = acima."""
-    bateu = None if meta is None or real is None else real <= meta + 1e-12
-    return {"inverso": True, "unidade": "%", "meta": meta, "real": real, "dia": 0.0, "projetado": real,
-            "pct": None, "bateu": bateu, "folga": None if bateu is None else meta - real,
+def _bateu_pct(meta, real, maior: bool) -> bool:
+    return real >= meta - 1e-12 if maior else real <= meta + 1e-12
+
+
+def _kpi_inverso(meta: float | None, real: float | None, premio, dentro: int, total: int,
+                 maior: bool = False) -> dict:
+    """Meta em %. Teto (maior=False): bate quem fica com real <= meta. Piso (maior=True): real >= meta.
+    folga > 0 = do lado bom da meta; < 0 = do lado ruim (acima do teto / abaixo do piso)."""
+    bateu = None if meta is None or real is None else _bateu_pct(meta, real, maior)
+    folga = None if bateu is None else (real - meta if maior else meta - real)
+    return {"inverso": True, "maior": maior, "unidade": "%", "meta": meta, "real": real, "dia": 0.0,
+            "projetado": real, "pct": None, "bateu": bateu, "folga": folga,
             "premio": _num_ou_none(premio), "dentro": dentro, "total": total,
             "falta": None, "necessario_dia": None, "pacotes_falta": None}
 
@@ -148,16 +160,17 @@ def _kpis_grupo(metas: pd.DataFrame, itens: pd.DataFrame, restantes: int, gv: pd
     for kpi_planilha, nome in KPI_NOMES.items():
         m = metas[metas["kpi"] == kpi_planilha]
         if nome in KPIS_INVERSOS:
-            dentro = int((m["real"] <= m["meta"] + 1e-12).sum())
+            maior = nome in KPIS_MAIOR_MELHOR
+            dentro = int(sum(_bateu_pct(a, b, maior) for a, b in zip(m["meta"], m["real"])))
             g = gv[gv["kpi"] == kpi_planilha] if gv is not None and len(gv) else None
             if g is not None and len(g):
                 r = g.iloc[0]
-                out[nome] = _kpi_inverso(float(r["meta"]), float(r["real"]), r.get("premio"), dentro, len(m))
+                out[nome] = _kpi_inverso(float(r["meta"]), float(r["real"]), r.get("premio"), dentro, len(m), maior)
             elif len(m) == 1 and not grupo:  # vendedor individual
                 r = m.iloc[0]
-                out[nome] = _kpi_inverso(float(r["meta"]), float(r["real"]), r.get("premio"), dentro, 1)
+                out[nome] = _kpi_inverso(float(r["meta"]), float(r["real"]), r.get("premio"), dentro, 1, maior)
             else:
-                out[nome] = _kpi_inverso(None, None, None, dentro, len(m))
+                out[nome] = _kpi_inverso(None, None, None, dentro, len(m), maior)
             continue
         if not len(m):
             out[nome] = _kpi(nome, None, None, _dia(itens, nome), restantes)
@@ -208,7 +221,7 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
             nome = str(e["dono"]) if e else "Outros"
             mesa = str(e["mesa"]) if e else "OUTROS"
             gerente = str(e["gerente"]) if e else "—"
-            kpis = {n: (_kpi_inverso(None, None, None, 0, 0) if n in KPIS_INVERSOS
+            kpis = {n: (_kpi_inverso(None, None, None, 0, 0, n in KPIS_MAIOR_MELHOR) if n in KPIS_INVERSOS
                         else _kpi(n, None, None, _dia(it, n), restantes)) for n in KPI_UNIDADE}
         vendedores.append({"setor": int(setor), "nome": nome, "mesa": mesa, "gerente": gerente,
                            "kpis": kpis, "dia": _resumo_dia(it)})

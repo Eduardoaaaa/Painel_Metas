@@ -14,7 +14,7 @@
     --good: #0ca30c; --warning: #fab219; --critical: #e66767;
     --k-cerveja: #3987e5; --k-nab: #9085e9; --k-mkp: #199e70;
     --k-force: #d95926; --k-zero: #d55181; --k-pepsi: #c98500;
-    --k-devol: #5aa9b8; --k-contas: #a77fd6;
+    --k-devol: #5aa9b8; --k-contas: #a77fd6; --k-he: #c08a4e; --k-cob: #7fae3e;
     --radius: 10px; --gap: 14px;
     font-size: 15px;
   }
@@ -110,7 +110,8 @@
   .extras-tit { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
   .extras-tit h2 { margin: 0; font-size: 1.1rem; }
   .rk-tot { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 6px; }
-  #rank3 { grid-template-columns: repeat(2, 1fr); }
+  #rank2 { grid-template-columns: repeat(2, 1fr); }
+  #rank3 { grid-template-columns: repeat(3, 1fr); }
   #rank3 .rrow, #rank3 .rk .cab { grid-template-columns: minmax(0, 1fr) 16% 6.4rem 4.6rem 4.6rem 7.6rem; }
   .rk-tot strong { font-size: 2rem; font-variant-numeric: tabular-nums; }
   .rk-tot span.sec { font-size: .85rem; }
@@ -156,7 +157,7 @@
   .tvh .tvmesa-tit { font-size: 30px; color: var(--text); font-weight: 600; margin-right: auto; }
   .tvh span { font-size: 20px; color: var(--text-2); }
   .tvh b { color: var(--text); }
-  .tvgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; gap: 18px; }
+  .tvgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: 1fr 1fr; gap: 18px; }
   .tvk { background: var(--surface); border: 1px solid var(--line); border-top: 8px solid var(--k);
     border-radius: 14px; padding: 16px 26px 20px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .tvk h2 { margin: 0; font-size: 28px; display: flex; justify-content: space-between; align-items: baseline; }
@@ -180,6 +181,17 @@
   .tvdia strong { display: block; font-size: 38px; color: var(--text); font-variant-numeric: tabular-nums; }
 
   .tvk .tvmesas.empilhado { grid-template-columns: 1fr; gap: 6px; }
+  /* 10 metas em 5 colunas: blocos mais enxutos e rodapé das mesas empilhado */
+  .tvk { padding: 14px 18px 16px; }
+  .tvk h2 { font-size: 25px; gap: 8px; }
+  .tvk h2 small { font-size: 16px; text-align: right; }
+  .tvk .tvpct { gap: 12px; flex-wrap: wrap; }
+  .tvk .tvpct strong { font-size: 74px; }
+  .tvk .tvpct .chip { font-size: 16px; padding: 3px 10px; }
+  .tvk .tvfalta { font-size: 21px; }
+  .tvk .tvmesas { grid-template-columns: 1fr; gap: 6px; }
+  .tvk .tvmesa { padding: 6px 12px; }
+  .tvk .tvmesa strong { font-size: 24px; }
   .tvk .tvmesa.neutro { font-size: 18px; gap: 10px; padding: 6px 12px; }
   .tvk .tvmesa.neutro strong { color: var(--text); font-size: 24px; white-space: nowrap; }
 
@@ -217,8 +229,8 @@
   body.tv-det[data-pag="3"] .rk-tot strong { font-size: 3rem; }
   body.tv-det[data-pag="3"] .mbar { height: 16px; }
   body.tv-det[data-pag="3"] .rk h2 { font-size: 1.4rem; }
-  body.tv-det[data-pag="3"] #rank3 { grid-template-columns: repeat(2, 1fr); }
-  body.tv-det[data-pag="3"] #rank3 .rrow, body.tv-det[data-pag="3"] #rank3 .rk .cab { grid-template-columns: minmax(0, 1fr) 16% 6.6rem 5rem 5rem 8.2rem; }
+  body.tv-det[data-pag="3"] #rank3 { grid-template-columns: repeat(3, 1fr); }
+  body.tv-det[data-pag="3"] #rank3 .rrow, body.tv-det[data-pag="3"] #rank3 .rk .cab { grid-template-columns: minmax(0, 1fr) 8% 6rem 4.4rem 4.4rem 7.4rem; }
   body.tv-det[data-pag="2"] .cards, body.tv-det[data-pag="2"] .strip, body.tv-det[data-pag="2"] #rank,
   body.tv-det[data-pag="2"] .grid3 { display: none; }
   body.tv-det[data-pag="2"] .rrow { padding: 13px 4px; font-size: 1.05rem; }
@@ -226,7 +238,10 @@
   body.tv-det[data-pag="2"] .rk-tot strong { font-size: 3rem; }
   body.tv-det[data-pag="2"] .mbar { height: 16px; }
   body.tv-det[data-pag="2"] .rk h2 { font-size: 1.4rem; }
-  body.tv-det[data-pag="2"] .rrow, body.tv-det[data-pag="2"] .rk .cab { grid-template-columns: minmax(0, 1fr) 12% 4.4rem 5.2rem 5.2rem 5.4rem; }
+  body.tv-det[data-pag="2"] #rank2 { grid-template-columns: repeat(4, 1fr); }
+  /* 4 quadros lado a lado: sem a barrinha, para caber o nome do vendedor */
+  body.tv-det[data-pag="2"] .rrow, body.tv-det[data-pag="2"] .rk .cab { grid-template-columns: minmax(0, 1fr) 4rem 4.2rem 4.2rem 4.4rem; font-size: .98rem; }
+  body.tv-det[data-pag="2"] .rrow .bw, body.tv-det[data-pag="2"] .rk .cab > span:nth-child(2) { display: none; }
   body.tv-det .scroll { max-height: none; overflow: visible; }
   body.tv-det .tabs button { pointer-events: none; }
   .tvbar { display: none; height: 3px; background: var(--surface-2); margin: -2px 0 8px; border-radius: 3px; overflow: hidden; }
@@ -246,14 +261,14 @@
 
   /* ---------- celular ---------- */
   @media (max-width: 1700px) {
-    .rank { grid-template-columns: 1fr 1fr; }
+    .rank, #rank3 { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 1200px) {
     .rank { grid-template-columns: 1fr 1fr; }
     .strip { grid-template-columns: repeat(3, 1fr); }
   }
   @media (max-width: 900px) {
-    .cards, .grid2, .rank, #rank3 { grid-template-columns: 1fr; }
+    .cards, .grid2, .rank, #rank2, #rank3 { grid-template-columns: 1fr; }
     .strip { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 700px) {
@@ -313,12 +328,15 @@
   #rel .meta-info { text-align: right; font-size: 8.5pt; color: #444; line-height: 1.45; }
   #rel h2 { font-size: 11.5pt; margin: 14px 0 6px; }
   #rel table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
-  #rel table.tvend { font-size: 8pt; }
-  #rel table.tvend th, #rel table.tvend td { padding: 3px 3px; }
+  #rel table.tvend { font-size: 7pt; table-layout: fixed; width: 100%; }
+  #rel table.tvend th, #rel table.tvend td { padding: 2px 2px; white-space: normal; overflow-wrap: anywhere; }
+  #rel table.tvend th:first-child { width: 14%; }
+  #rel table.tvend th { font-size: 6.5pt; overflow-wrap: normal; }
   #rel th, #rel td { border: 1px solid #c9c9c9; padding: 4px 6px; text-align: center; white-space: nowrap; }
   #rel th { background: #f0f0f0; font-weight: 600; font-size: 8.5pt; }
   #rel td:first-child, #rel th:first-child { text-align: left; }
-  #rel td.nome { white-space: normal; }
+  #rel td.nome, #rel td:first-child { white-space: normal; }
+  #rel table:not(.tvend) th, #rel table:not(.tvend) td { padding: 4px 4px; }
   #rel td .s, #rel th .s { display: block; font-size: 7.5pt; color: #555; font-weight: 400; }
   #rel .k { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
   #rel .ok, #rel .st-good { color: #087a08; font-weight: 700; }
@@ -368,12 +386,12 @@
 
   <section class="rank" id="rank"></section>
   <section id="extras">
-    <div class="extras-tit"><h2>Metas extras</h2><span class="muted">Pontos Force: só o real da planilha · NAB Zero P2 e Pepsi P2 em HL, falta em pacotes (0,12 HL)</span></div>
+    <div class="extras-tit"><h2>Metas extras</h2><span class="muted">Pontos Force: só o real da planilha · NAB Zero P2 e Pepsi P2 em HL, falta em pacotes (0,12 HL) · Volume HE em HL (real + venda do dia)</span></div>
     <div class="rank" id="rank2"></div>
   </section>
 
   <section id="extras2">
-    <div class="extras-tit"><h2>Devolução e contas a receber</h2><span class="muted">Quanto menor, melhor: a meta é um teto em %. Total da mesa = meta do gerente (GV) na planilha.</span></div>
+    <div class="extras-tit"><h2>Metas em %</h2><span class="muted">Só o real da planilha. Devolução e contas a receber: a meta é um teto, quanto menor melhor · Cobertura Match: quanto maior melhor. Total da mesa = meta do gerente (GV).</span></div>
     <div class="rank" id="rank3"></div>
   </section>
 
@@ -397,7 +415,7 @@
 <nav id="tvSel" aria-label="Escolher painel da TV">
   <div><span>Painel</span><button data-modo="resumo">Resumo</button><button data-modo="detalhe">Detalhe por vendedor</button></div>
   <div id="tvSelMesa"><span>Mesa</span></div>
-  <div id="tvSelTela"><span>Tela</span><button data-tela="alternar">Alternar a cada 30 s</button><button data-tela="principais">Fixa: metas principais</button><button data-tela="extras">Fixa: metas extras</button><button data-tela="teto">Fixa: devolução e contas</button></div>
+  <div id="tvSelTela"><span>Tela</span><button data-tela="alternar">Alternar a cada 30 s</button><button data-tela="principais">Fixa: metas principais</button><button data-tela="extras">Fixa: metas extras</button><button data-tela="teto">Fixa: metas em %</button></div>
 </nav>
 
 <div id="det" role="dialog" aria-modal="true">
@@ -429,13 +447,20 @@
 const PAYLOAD = /*__PAYLOAD__*/null;
 const CHAVE_LS = "resumo_ao_vivo_chave";
 const KPIS = ["Cerveja", "NAB", "MKP"];
-const EXTRAS = ["Force", "NAB Zero P2", "Pepsi P2"];
-const INVERSOS = ["Devolução", "Contas a receber"];
+const EXTRAS = ["Force", "NAB Zero P2", "Pepsi P2", "Volume HE"];
+const INVERSOS = ["Devolução", "Contas a receber", "Cobertura Match"];   // metas em % (real da planilha, mesa = GV)
+const PISO = new Set(["Cobertura Match"]);                               // em %, maior é melhor
 const TODOS = [...KPIS, ...EXTRAS, ...INVERSOS];
-const UN = { Cerveja: "HL", NAB: "HL", MKP: "R$", Force: "pts", "NAB Zero P2": "HL", "Pepsi P2": "HL", "Devolução": "%", "Contas a receber": "%" };
-const KID = { Cerveja: "cerveja", NAB: "nab", MKP: "mkp", Force: "force", "NAB Zero P2": "zero", "Pepsi P2": "pepsi", "Devolução": "devol", "Contas a receber": "contas" };
+const UN = { Cerveja: "HL", NAB: "HL", MKP: "R$", Force: "pts", "NAB Zero P2": "HL", "Pepsi P2": "HL", "Volume HE": "HL", "Devolução": "%", "Contas a receber": "%", "Cobertura Match": "%" };
+const KID = { Cerveja: "cerveja", NAB: "nab", MKP: "mkp", Force: "force", "NAB Zero P2": "zero", "Pepsi P2": "pepsi", "Volume HE": "he", "Devolução": "devol", "Contas a receber": "contas", "Cobertura Match": "cob" };
 const ROT_UN = { HL: "Volume HL", "R$": "Faturamento R$", pts: "Pontos", "%": "% · menor é melhor" };
 const INV = new Set(INVERSOS);
+const rotUn = n => UN[n] === "%" ? (PISO.has(n) ? "% · maior é melhor" : "% · menor é melhor") : ROT_UN[UN[n]];
+const rotMeta = n => PISO.has(n) ? "meta" : "teto";
+const Cap = t => t[0].toUpperCase() + t.slice(1);
+/* barra das metas em %: teto -> 0 a 2× o teto (marca no meio); piso -> 0 a meta (marca no fim) */
+const largPct = x => x.real == null || !x.meta ? 0 : Math.min(x.maior ? x.real / x.meta : x.real / (2 * x.meta), 1) * 100;
+const marcaPct = x => x.maior ? "calc(100% - 2px)" : "calc(50% - 1px)";
 const nfP2 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fPctP = v => v == null ? "—" : nfP2.format(v * 100) + "%";          // 0,0032 -> 0,32%
 const fPP = v => nfP2.format(Math.abs(v) * 100) + " p.p.";                // pontos percentuais
@@ -443,11 +468,12 @@ const fPP = v => nfP2.format(Math.abs(v) * 100) + " p.p.";                // pon
 function st(x) {
   if (!x || !x.inverso) return status(x ? x.pct : null);
   if (x.bateu == null) return { c: "st-none", t: "Sem meta", i: "–" };
+  if (x.maior) return x.bateu ? { c: "st-good", t: "Bateu", i: "✓" } : { c: "st-critical", t: "Abaixo", i: "✗" };
   return x.bateu ? { c: "st-good", t: "Dentro", i: "✓" } : { c: "st-critical", t: "Acima", i: "✗" };
 }
 /* valor principal: % da meta, ou o real em % nas metas-teto */
 const fVal = x => !x ? "—" : x.inverso ? fPctP(x.real) : fPct(x.pct);
-const fFolga = x => x.folga == null ? "—" : x.bateu ? `folga ${fPP(x.folga)}` : `${fPP(x.folga)} acima`;
+const fFolga = x => x.folga == null ? "—" : x.bateu ? `folga ${fPP(x.folga)}` : x.maior ? `falta ${fPP(x.folga)}` : `${fPP(x.folga)} acima`;
 const fPremio = x => x.premio ? ` · R$ ${nf0.format(x.premio)}` : "";
 const P2 = new Set(["NAB Zero P2", "Pepsi P2"]), HL_PACOTE = 0.12;
 const COL = { Cerveja: "hl_cerveja", NAB: "hl_nab", MKP: "rs_mkp" };
@@ -558,7 +584,7 @@ function somarInverso(vs, c, n) {
     const daMesa = D.vendedores.filter(v => v.mesa === ms[0] && v.kpis[n] && v.kpis[n].meta != null);
     if (daMesa.length === c.length) return { ...D.mesas[ms[0]].kpis[n], dentro, total };
   }
-  return { inverso: true, unidade: "%", meta: null, real: null, bateu: null, folga: null, premio: null, dentro, total };
+  return { inverso: true, maior: PISO.has(n), unidade: "%", meta: null, real: null, bateu: null, folga: null, premio: null, dentro, total };
 }
 function somarDia(vs) {
   const r = { rs: 0, hl: 0, pedidos: 0, clientes: 0 };
@@ -643,7 +669,7 @@ function renderStrip(d, fs) {
 
 /* Um quadro por meta: mesas no topo, vendedores do maior para o menor %. */
 function linhaRank(nome, x, n, attrs, cls) {
-  if (INV.has(n)) return linhaTeto(nome, x, attrs, cls);
+  if (INV.has(n)) return linhaTeto(nome, x, n, attrs, cls);
   const s = status(x.pct), larg = x.pct == null ? 0 : Math.min(x.pct, 1) * 100;
   return `<div class="rrow ${cls}" ${attrs}>
     <span class="nm">${nome}</span>
@@ -655,16 +681,15 @@ function linhaRank(nome, x, n, attrs, cls) {
     <span class="f" data-l="${P2.has(n) ? "Faltam" : "Falta"}">${fFalta(x, n)}</span></div>`;
 }
 /* Meta-teto: barra vai de 0 a 2× o teto (a marca no meio é o teto). */
-function linhaTeto(nome, x, attrs, cls) {
-  const s = st(x);
-  const larg = x.real == null || !x.meta ? 0 : Math.min(x.real / (2 * x.meta), 1) * 100;
+function linhaTeto(nome, x, n, attrs, cls) {
+  const s = st(x), larg = largPct(x), rm = rotMeta(n);
   const stTxt = x.bateu == null && x.total ? `${x.dentro}/${x.total}` : `${s.i}${fPremio(x)}`;
   return `<div class="rrow ${cls}" ${attrs}>
     <span class="nm">${nome}</span>
-    <span class="bw"><span class="mbar" title="Real ${fPctP(x.real)} · teto ${fPctP(x.meta)}">
-      <i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i><b style="left:calc(50% - 1px)"></b></span></span>
-    <span class="p ${s.c}" data-l="Status" title="${x.total ? `${x.dentro} de ${x.total} vendedores dentro` : ""}">${stTxt}</span>
-    <span class="v" data-l="Teto">${fPctP(x.meta)}</span>
+    <span class="bw"><span class="mbar" title="Real ${fPctP(x.real)} · ${rm} ${fPctP(x.meta)}">
+      <i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i><b style="left:${marcaPct(x)}"></b></span></span>
+    <span class="p ${s.c}" data-l="Status" title="${x.total ? `${x.dentro} de ${x.total} vendedores na meta` : ""}">${stTxt}</span>
+    <span class="v" data-l="${Cap(rm)}">${fPctP(x.meta)}</span>
     <span class="v" data-l="Real">${fPctP(x.real)}</span>
     <span class="f" data-l="Folga">${fFolga(x)}</span></div>`;
 }
@@ -674,20 +699,20 @@ function renderRank(id, vs, lista, comTotal) {
     const comMeta = vs.filter(v => v.kpis[n] && v.kpis[n].meta != null);
     const mesas = [...new Set(comMeta.map(v => v.mesa))];
     let h = `<article class="rk" style="--k:var(--k-${KID[n]})">
-      <h2><i class="dot"></i>${n} <small>${ROT_UN[UN[n]]}</small></h2>`;
+      <h2><i class="dot"></i>${n} <small>${rotUn(n)}</small></h2>`;
     if (comTotal && INV.has(n)) {
       const x = tot[n], s = st(x);
       h += x.meta == null
-        ? `<div class="rk-tot"><strong>${x.dentro}/${x.total}</strong><span class="sec">vendedores dentro da meta</span></div>`
+        ? `<div class="rk-tot"><strong>${x.dentro}/${x.total}</strong><span class="sec">vendedores na meta</span></div>`
         : `<div class="rk-tot"><strong class="${s.c}">${fPctP(x.real)}</strong><span class="chip ${s.c}">${s.i} ${s.t}</span>
-          <span class="sec">teto ${fPctP(x.meta)} · ${fFolga(x)}${x.premio ? ` · prêmio R$ ${nf0.format(x.premio)}` : ""} · ${x.dentro}/${x.total} vendedores dentro</span></div>`;
+          <span class="sec">${rotMeta(n)} ${fPctP(x.meta)} · ${fFolga(x)}${x.premio ? ` · prêmio R$ ${nf0.format(x.premio)}` : ""} · ${x.dentro}/${x.total} vendedores na meta</span></div>`;
     } else if (comTotal) {
       const x = tot[n], st = status(x.pct);
       h += `<div class="rk-tot"><strong>${fPct(x.pct)}</strong><span class="chip ${st.c}">${st.i} ${st.t}</span>
         <span class="sec">${fUn(x.projetado, UN[n])} de ${fUn(x.meta, UN[n])}${UN[n] === "pts" ? "" : ` · dia + ${fUn(x.dia, UN[n])}`}</span></div>`;
     }
     if (!comMeta.length) return h + `<div class="vazio">Sem meta na planilha.</div></article>`;
-    h += `<div class="cab"><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span>${INV.has(n) ? "<span>Real × teto</span><span>Status</span><span>Teto</span><span>Real</span><span>Folga</span>"
+    h += `<div class="cab"><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span>${INV.has(n) ? `<span>Real × ${rotMeta(n)}</span><span>Status</span><span>${Cap(rotMeta(n))}</span><span>Real</span><span>Folga</span>`
              : `<span>Atingimento</span><span>%</span><span>Meta</span><span>Real</span><span>${P2.has(n) ? "Faltam" : "Falta"}</span>`}</div>`;
     if (!vendSel) {
       for (const m of mesas) {
@@ -697,7 +722,8 @@ function renderRank(id, vs, lista, comTotal) {
       }
       h += `<div class="sep"></div>`;
     }
-    const ord = INV.has(n) ? [...comMeta].sort((a, b) => a.kpis[n].real - b.kpis[n].real)   // menor = melhor
+    const ord = INV.has(n) ? [...comMeta].sort((a, b) => PISO.has(n) ? b.kpis[n].real - a.kpis[n].real   // maior = melhor
+                                                                      : a.kpis[n].real - b.kpis[n].real)  // menor = melhor
                            : [...comMeta].sort((a, b) => (b.kpis[n].pct ?? -1) - (a.kpis[n].pct ?? -1));
     h += ord.map(v => linhaRank(`<small>${v.setor}</small>${esc(v.nome)}`, v.kpis[n], n,
                                `data-s="${v.setor}" title="${esc(v.nome)} · ${esc(v.mesa)}"`, TV ? "" : "click")).join("");
@@ -797,7 +823,7 @@ function renderTv(mesa) {
                       : `<div class="tvmesa neutro"><span>Dia</span><strong>+ ${fUn(x.dia, un)}</strong></div>`);
     }
     return `<article class="tvk" style="--k:var(--k-${KID[n]})">
-      <h2>${n} <small>${ROT_UN[un]}${un === "pts" ? " · só o real" : ""}</small></h2>
+      <h2>${n} <small>${rotUn(n)}${un === "pts" ? " · só o real" : ""}</small></h2>
       <div class="tvpct"><strong class="${s.c}">${fPct(x.pct)}</strong><span class="chip ${s.c}">${s.i} ${s.t}</span></div>
       <div class="bar"><i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i>
         <b style="left:calc(${D.ritmo * 100}% - 1px)" data-l="ritmo ${fPct(D.ritmo)}"></b></div>
@@ -815,22 +841,21 @@ function renderTv(mesa) {
 
 /* Bloco da TV para meta-teto (Devolução / Contas a receber). */
 function blocoTeto(n, x, mesa, mesas) {
-  const s = st(x);
-  const larg = x.real == null || !x.meta ? 0 : Math.min(x.real / (2 * x.meta), 1) * 100;
-  const grande = x.meta == null ? `<strong>${x.dentro}/${x.total}</strong><span class="unid">dentro</span>`
+  const s = st(x), larg = largPct(x), rm = rotMeta(n);
+  const grande = x.meta == null ? `<strong>${x.dentro}/${x.total}</strong><span class="unid">na meta</span>`
                                 : `<strong class="${s.c}">${fPctP(x.real)}</strong><span class="chip ${s.c}">${s.i} ${s.t}</span>`;
-  const linha = x.meta == null ? `Teto por vendedor · ${x.dentro} de ${x.total} dentro`
-                               : `Teto <b>${fPctP(x.meta)}</b> · ${fFolga(x)}`;
+  const linha = x.meta == null ? `${Cap(rm)} por vendedor · ${x.dentro} de ${x.total} na meta`
+                               : `${Cap(rm)} <b>${fPctP(x.meta)}</b> · ${fFolga(x)}`;
   const rodape = mesa === "GERAL"
     ? mesas.map(m => { const y = D.mesas[m].kpis[n], sy = st(y);
         return `<div class="tvmesa"><span>${esc(nomeMesa(m))}</span><strong class="${sy.c}">${sy.i} ${fPctP(y.real)}</strong></div>`; }).join("")
-    : `<div class="tvmesa neutro"><span>Vendedores</span><strong>${x.dentro}/${x.total} dentro</strong></div>` +
+    : `<div class="tvmesa neutro"><span>Vendedores</span><strong>${x.dentro}/${x.total} na meta</strong></div>` +
       `<div class="tvmesa neutro"><span>Prêmio GV</span><strong>${x.premio ? "R$ " + nf0.format(x.premio) : "—"}</strong></div>`;
   return `<article class="tvk" style="--k:var(--k-${KID[n]})">
-    <h2>${n} <small>menor é melhor</small></h2>
+    <h2>${n} <small>${PISO.has(n) ? "maior" : "menor"} é melhor</small></h2>
     <div class="tvpct">${grande}</div>
     <div class="bar"><i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i>
-      ${x.meta == null ? "" : `<b style="left:calc(50% - 1px)" data-l="teto ${fPctP(x.meta)}"></b>`}</div>
+      ${x.meta == null ? "" : `<b style="left:${marcaPct(x)}" data-l="${rm} ${fPctP(x.meta)}"></b>`}</div>
     <div class="tvfalta">${linha}</div>
     <div class="tvmesas${mesa === "GERAL" ? "" : " empilhado"}">${rodape}</div></article>`;
 }
@@ -984,14 +1009,14 @@ function tabelaMetas(k) {
     TODOS.map(n => {
       const x = k[n], un = UN[n];
       if (x && INV.has(n)) {
-        const nomeK = `<td><i class="k" style="background:var(--k-${KID[n]})"></i>${n} <span class="s">% · menor é melhor</span></td>`;
+        const nomeK = `<td><i class="k" style="background:var(--k-${KID[n]})"></i>${n} <span class="s">${rotUn(n)}</span></td>`;
         if (x.meta == null)
-          return `<tr>${nomeK}<td colspan="7">${x.total ? `${x.dentro} de ${x.total} vendedores dentro da meta` : "Sem meta"}</td></tr>`;
-        return `<tr>${nomeK}<td>${fPctP(x.meta)} <span class="s">teto</span></td><td>${fPctP(x.real)}</td><td>—</td><td><b>${fPctP(x.real)}</b></td>
+          return `<tr>${nomeK}<td colspan="7">${x.total ? `${x.dentro} de ${x.total} vendedores na meta` : "Sem meta"}</td></tr>`;
+        return `<tr>${nomeK}<td>${fPctP(x.meta)} <span class="s">${rotMeta(n)}</span></td><td>${fPctP(x.real)}</td><td>—</td><td><b>${fPctP(x.real)}</b></td>
           <td>—</td><td>${fFolga(x)}${x.premio ? `<span class="s">prêmio R$ ${nf0.format(x.premio)}</span>` : ""}</td><td>${statusTxt(x)}</td></tr>`;
       }
       if (!x || x.meta == null) return `<tr><td><i class="k" style="background:var(--k-${KID[n]})"></i>${n}</td><td colspan="7" class="st-none">Sem meta</td></tr>`;
-      return `<tr><td><i class="k" style="background:var(--k-${KID[n]})"></i>${n} <span class="s">${ROT_UN[un]}</span></td>
+      return `<tr><td><i class="k" style="background:var(--k-${KID[n]})"></i>${n} <span class="s">${rotUn(n)}</span></td>
         <td>${fUn(x.meta, un)}</td><td>${fUn(x.real, un)}</td><td>${un === "pts" ? "— (só o real)" : "+ " + fUn(x.dia, un)}</td>
         <td><b>${fUn(x.projetado, un)}</b></td><td class="${status(x.pct).c}">${fPct(x.pct)}</td><td>${faltaTxt(x, n)}</td><td>${statusTxt(x)}</td></tr>`;
     }).join("") + `</tbody></table>`;
@@ -1003,7 +1028,7 @@ function blocoDia(d, fs) {
     <div>Faltas (${fs.length} ite${fs.length === 1 ? "m" : "ns"})<strong>${fRS(frs)}</strong></div></div>`;
 }
 const rodRel = () => `<div class="rod">Real + dia = real faturado da planilha + venda da próxima entrega. Force mostra só o real da planilha.
-  NAB Zero P2 e Pepsi P2: 1 pacote = 0,12 HL. Devolução e Contas a receber: teto em %, quanto menor melhor (mesa = meta do GV). Status comparado ao ritmo esperado do mês. Gerado em ${new Date().toLocaleString("pt-BR")}.</div>`;
+  NAB Zero P2 e Pepsi P2: 1 pacote = 0,12 HL. Volume HE: real + venda do dia. Devolução e Contas a receber: teto em %, quanto menor melhor; Cobertura Match: quanto maior melhor (só o real; mesa = meta do GV). Status comparado ao ritmo esperado do mês. Gerado em ${new Date().toLocaleString("pt-BR")}.</div>`;
 
 function relMesa(m) {
   const vs = (m === "GERAL" ? D.vendedores : D.vendedores.filter(v => v.mesa === m))
@@ -1012,12 +1037,12 @@ function relMesa(m) {
   const titulo = m === "GERAL" ? "Geral (todas as mesas)" : nomeMesa(m);
   const sub = m === "GERAL" ? "" : `Gerente: ${D.mesas[m].gerente}`;
   const ord = [...vs].sort((a, b) => (b.kpis.Cerveja.pct ?? -1) - (a.kpis.Cerveja.pct ?? -1));
-  const tabVend = `<table class="tvend"><thead><tr><th>Vendedor</th>${TODOS.map(n => `<th>${n}<span class="s">${ROT_UN[UN[n]]}</span></th>`).join("")}</tr></thead><tbody>` +
+  const tabVend = `<table class="tvend"><thead><tr><th>Vendedor</th>${TODOS.map(n => `<th>${n}<span class="s">${UN[n] === "%" ? rotUn(n) : UN[n]}</span></th>`).join("")}</tr></thead><tbody>` +
     ord.map(v => `<tr><td class="nome">${v.setor} · ${esc(v.nome)}${m === "GERAL" ? `<span class="s">${esc(nomeMesa(v.mesa))}</span>` : ""}</td>` +
       TODOS.map(n => {
         const x = v.kpis[n];
         if (!x || x.meta == null) return `<td class="st-none">—</td>`;
-        if (INV.has(n)) { const si = st(x); return `<td><span class="${si.c}">${si.i} ${fPctP(x.real)}</span><span class="s">teto ${fPctP(x.meta)}</span></td>`; }
+        if (INV.has(n)) { const si = st(x); return `<td><span class="${si.c}">${si.i} ${fPctP(x.real)}</span><span class="s">${rotMeta(n)} ${fPctP(x.meta)}</span></td>`; }
         const s = status(x.pct);
         const fal = x.bateu ? "bateu" : P2.has(n) ? `falta ${nf0.format(x.pacotes_falta)} pac.` : `falta ${fNum(x.falta, n)}`;
         return `<td><span class="${s.c}">${s.i} ${fPct(x.pct)}</span><span class="s">${fal}</span></td>`;

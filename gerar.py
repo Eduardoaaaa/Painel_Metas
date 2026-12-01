@@ -101,7 +101,7 @@ def main() -> None:
     for nome, k in dados["kpis"].items():
         pct = f"{k['pct']:.0%}" if k["pct"] is not None else "—"
         if k.get("inverso"):
-            print(f"  {nome:16} {k['dentro']} de {k['total']} vendedores dentro da meta")
+            print(f"  {nome:16} {k['dentro']} de {k['total']} vendedores na meta")
             continue
         if k["meta"] is None:
             continue

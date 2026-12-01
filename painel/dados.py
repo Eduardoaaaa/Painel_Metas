@@ -58,7 +58,11 @@ def ler_produtos(caminho: str | Path) -> pd.DataFrame:
     p["cod"] = p["cod"].astype(int)
     for c in ["nom_prod", "nome_marca", "tipo_prod"]:
         p[c] = p[c].astype("string").str.strip()
-    return p[["cod", "nom_prod", "nome_marca", "tipo_prod"]].drop_duplicates("cod")
+    # coluna "HE ?" (opcional): produto conta no Volume HE quando marcado com HE/SIM/X
+    col_he = next((c for c in p.columns if c == "he" or c.startswith("he_")), None)
+    marca = p[col_he].fillna("").astype(str).str.strip().str.upper() if col_he else pd.Series("", index=p.index)
+    p["he"] = marca.isin({"HE", "SIM", "S", "X", "1"})
+    return p[["cod", "nom_prod", "nome_marca", "tipo_prod", "he"]].drop_duplicates("cod")
 
 
 def _num(x) -> float:
@@ -80,6 +84,10 @@ def _kpi_lateral(titulo: str) -> str | None:
         return "DEVOLUCAO"
     if "CONTAS" in t and "RECEBER" in t:
         return "CONTAS_RECEBER"
+    if "COBERTURA" in t:
+        return "COBERTURA_MATCH"
+    if "HE" in re.findall(r"[A-Z]+", t):
+        return "HE"
     return None
 
 
@@ -164,6 +172,10 @@ def _col_premio(nomes: list[str], j: int) -> int | None:
     return None
 
 
+# metas em % cujo total da mesa vem da linha do gerente (GV)
+KPIS_GV = ("DEVOLUCAO", "CONTAS_RECEBER", "COBERTURA_MATCH")
+
+
 def ler_metas_gv(caminho: str | Path) -> pd.DataFrame:
     """Metas dos gerentes (GV) de Devolução e Contas a receber: bloco com título
     'DEVOLUÇÃO'/'CONTAS A RECEBER' e cabeçalho COD/NOME/MESA/META/REAL sem a coluna KPI."""
@@ -176,7 +188,7 @@ def ler_metas_gv(caminho: str | Path) -> pd.DataFrame:
         nomes = [normalizar(x) if pd.notna(x) else "" for x in cab]
         for j in range(bruto.shape[1]):
             kpi = _kpi_lateral(_txt(bruto.iat[i, j]))
-            if kpi not in ("DEVOLUCAO", "CONTAS_RECEBER") or nomes[j] != "meta":
+            if kpi not in KPIS_GV or nomes[j] != "meta":
                 continue
             c_cod = max((c for c in range(j) if nomes[c] == "cod"), default=None)
             if c_cod is None:
