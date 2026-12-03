@@ -84,7 +84,8 @@ def _classificar(df: pd.DataFrame, produtos: pd.DataFrame, p2: pd.DataFrame | No
     m["rs_mkp"] = rs.where(mkp, 0.0)
     m["hl_nab_zero"] = hl.where(grupo_p2 == "NAB_ZERO", 0.0)
     m["hl_pepsi_p2"] = hl.where(grupo_p2 == "PEPSI_P2", 0.0)
-    he = m["he"].fillna(False).astype(bool) if "he" in m.columns else pd.Series(False, index=m.index)
+    he = m["he"].astype("boolean").fillna(False).astype(bool) if "he" in m.columns \
+        else pd.Series(False, index=m.index)
     m["hl_he"] = hl.where(he, 0.0)
     m["categoria"] = None
     m.loc[cerveja, "categoria"] = "Cerveja"
@@ -106,7 +107,7 @@ def itens_do_dia(vendas: pd.DataFrame, produtos: pd.DataFrame, p2: pd.DataFrame 
 def _kpi(nome: str, meta: float | None, real: float | None, dia: float, restantes: int) -> dict:
     if KPI_COLUNA[nome] is None:
         dia = 0.0
-    if meta is None:
+    if meta is None or meta <= 0:  # meta em branco na planilha (lida como 0) = sem meta
         return {"meta": None, "real": None, "dia": dia, "projetado": None, "pct": None,
                 "falta": None, "necessario_dia": None, "unidade": KPI_UNIDADE[nome],
                 "bateu": None, "pacotes_falta": None}
@@ -179,9 +180,27 @@ def _kpis_grupo(metas: pd.DataFrame, itens: pd.DataFrame, restantes: int, gv: pd
     return out
 
 
+# ---------------------------------------------------------------- distribuição de SKUs
+CATEGORIAS_MKP = {"MKP", "NAB e MKP"}
+
+
+def _categoria_produto(produtos: pd.DataFrame) -> dict:
+    m = _classificar(pd.DataFrame({"cod_produto": produtos["cod"], "volume_hectolitro": 0.0,
+                                   "valor_liquido_item": 0.0}), produtos)
+    return dict(zip(m["cod_produto"], m["categoria"]))
+
+
+def distribuicao(itens: pd.DataFrame, liberados: set | None = None) -> dict:
+    """SKUs diferentes vendidos (total e só MKP). Com estoque, conta só os produtos liberados."""
+    it = itens if liberados is None else itens[itens["cod_produto"].isin(liberados)]
+    return {"total": int(it["cod_produto"].nunique()),
+            "mkp": int(it.loc[it["categoria"].isin(CATEGORIAS_MKP), "cod_produto"].nunique())}
+
+
 def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFrame,
                  equipe: pd.DataFrame, dias: list[date], atualizado_em: datetime,
-                 p2: pd.DataFrame | None = None, gv: pd.DataFrame | None = None) -> dict:
+                 p2: pd.DataFrame | None = None, gv: pd.DataFrame | None = None,
+                 estoque: pd.DataFrame | None = None) -> dict:
     avisos: list[str] = []
     prox = proxima_entrega(vendas)
     itens = itens_do_dia(vendas, produtos, p2)
@@ -207,6 +226,18 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
 
     itens_meta = itens[itens["cod_setor"].isin(setores_meta)]
 
+    # estoque do dia: produtos liberados para venda
+    lista_estoque, liberados = [], None
+    if estoque is not None:
+        cat = _categoria_produto(produtos)
+        liberados = set(estoque["cod"])
+        lista_estoque = [{"cod": int(r.cod), "nome": r.nome, "saldo": float(r.saldo),
+                          "categoria": cat.get(int(r.cod))} for r in estoque.itertuples(index=False)]
+        sem_cad = sorted(c for c in liberados if cat.get(c) is None)
+        if sem_cad:
+            avisos.append("Produtos do estoque_dia sem tipo na base_produtos (contam só no total de SKUs): "
+                          + ", ".join(str(c) for c in sem_cad))
+
     # vendedores
     vendedores = []
     info_equipe = equipe.set_index("setor").to_dict("index") if len(equipe) else {}
@@ -224,7 +255,7 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
             kpis = {n: (_kpi_inverso(None, None, None, 0, 0, n in KPIS_MAIOR_MELHOR) if n in KPIS_INVERSOS
                         else _kpi(n, None, None, _dia(it, n), restantes)) for n in KPI_UNIDADE}
         vendedores.append({"setor": int(setor), "nome": nome, "mesa": mesa, "gerente": gerente,
-                           "kpis": kpis, "dia": _resumo_dia(it)})
+                           "kpis": kpis, "dia": _resumo_dia(it), "sku": distribuicao(it, liberados)})
 
     mesas = {}
     for mesa in sorted(metas["mesa"].unique()):
@@ -232,7 +263,7 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
         it = itens[itens["cod_setor"].isin(set(mm["cod"]))]
         gv_mesa = gv[gv["mesa"] == mesa] if gv is not None and len(gv) else None
         mesas[mesa] = {"gerente": mm.iloc[0]["gerente"], "kpis": _kpis_grupo(mm, it, restantes, gv_mesa, grupo=True),
-                       "dia": _resumo_dia(it)}
+                       "dia": _resumo_dia(it), "sku": distribuicao(it, liberados)}
 
     clientes = []
     if len(itens):
@@ -248,7 +279,7 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
 
     col_canal = "tipo_canal_origem" if "tipo_canal_origem" in itens.columns else "canal_origem"
     lista_itens = [{"setor": int(r.cod_setor), "cliente": int(r.cod_cliente), "pedido": int(r.numero_pedido),
-                    "produto": r.desc_produto, "marca": r.marca, "categoria": r.categoria,
+                    "cod": int(r.cod_produto), "produto": r.desc_produto, "marca": r.marca, "categoria": r.categoria,
                     "canal": getattr(r, col_canal, ""),
                     "qtd": float(r.quant_venda), "hl": float(r.volume_hectolitro),
                     "rs": float(r.valor_liquido_item), "situacao": r.situacao_pedido}
@@ -310,5 +341,7 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
         "canais": canais,
         "risco": risco,
         "faltas": faltas,
+        "sku": distribuicao(itens_meta, liberados),
+        "estoque": lista_estoque,
         "avisos": avisos,
     }

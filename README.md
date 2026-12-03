@@ -24,6 +24,7 @@ As bases (CSV/Excel) **nunca** vão para o GitHub.
 | `base_produtos.xlsx` | Código, nome, marca, **Tipo Prod** (Cerveja TT, NAB, MKP, NAB e Mkp) e **HE ?** (marque `HE` nos produtos que contam no Volume HE) |
 | `equipe_de_vendas.xlsx` | Setor, vendedor, gerente, mesa |
 | `metas.xlsx` | Blocos CERVEJA, NAB, MKP e FORCE com META e REAL (já faturado) por vendedor; blocos laterais VOLUME DE NAB ZERO P2, VOLUME DE PEPSI P2, DEVOLUÇÃO, CONTAS A RECEBER, VOLUME HE e COBERTURA MATCH (vendedores) e o bloco dos gerentes (GV) |
+| `estoque_dia.csv` | Produtos liberados para venda no dia (exportado do CORA): código, descrição e saldo disponível. Opcional: sem ele a distribuição sai sem % e sem a lista de produtos sem venda |
 | `volume_P2.xlsx` | Produtos de cada grupo P2 (coluna `Embal 13`: NAB ZERO, PEPSI P2) |
 | `calendario.xlsx` | **Dias de entrega do mês**, coluna `Data`, informados à mão |
 
@@ -60,6 +61,8 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
 - **Devolução e Contas a receber:** só o REAL da planilha, em %. A meta é um **teto** (quanto menor, melhor): bate quem fica abaixo dele. Mostra folga ou excesso em pontos percentuais e o prêmio (coluna GANHOU?). O total da mesa é a meta do gerente (GV); o geral mostra quantos vendedores ficaram dentro.
 - **Cobertura Match:** só o REAL da planilha, em %. Aqui quanto **maior**, melhor: bate quem chega na meta (90%). Mostra quanto falta em pontos percentuais. Total da mesa = linha do GV.
 - **Volume HE:** em HL. A venda do dia dos produtos marcados com `HE` na coluna **HE ?** da `base_produtos.xlsx` soma no REAL (e continua contando em Cerveja).
+- **Distribuição de SKUs:** produtos diferentes vendidos por vendedor para a próxima entrega (sem cancelados e sem faltas), no total e só MKP (Red Bull incluso), com % sobre os liberados no `estoque_dia.csv`. Ranking do maior para o menor. **Em estoque sem venda:** produtos do estoque com saldo que ninguém do filtro (geral, mesa ou vendedor) vendeu.
+- **Meta em branco** na planilha aparece como "Sem meta".
 - **NAB Zero P2 e Pepsi P2:** em HL. A venda do dia dos produtos do `volume_P2.xlsx` soma no REAL. A falta aparece em pacotes (1 pacote = 0,12 HL, arredondado para cima) ou como "✓ bateu".
 - **Ritmo esperado** = dias do calendário até a próxima entrega ÷ total de dias do calendário.
   - Verde: % ≥ ritmo.
@@ -85,6 +88,7 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
   | `?tv=detalhe&mesa=b&tela=principais` | Detalhe da Mesa B **parado** nas metas principais (não troca a cada 30 s) |
   | `?tv=detalhe&mesa=b&tela=extras` | Detalhe da Mesa B **parado** nas metas extras |
   | `?tv=detalhe&tela=teto` | Detalhe **parado** nas metas em % (Devolução, Contas a receber e Cobertura Match) |
+  | `?tv=detalhe&tela=sku` | Detalhe **parado** na distribuição de SKUs e produtos sem venda |
 
   - Na barra de escolha, o painel de detalhe tem também **Tela: Alternar a cada 30 s / Fixa: metas principais / Fixa: metas extras**.
   - A escolha fica no link, então depois de cada recarga (a cada 5 minutos) a TV continua no mesmo painel.

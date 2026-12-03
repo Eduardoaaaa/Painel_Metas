@@ -15,6 +15,7 @@
     --k-cerveja: #3987e5; --k-nab: #9085e9; --k-mkp: #199e70;
     --k-force: #d95926; --k-zero: #d55181; --k-pepsi: #c98500;
     --k-devol: #5aa9b8; --k-contas: #a77fd6; --k-he: #c08a4e; --k-cob: #7fae3e;
+    --k-sku: #45b5c9; --k-sem: #8d8c84;
     --radius: 10px; --gap: 14px;
     font-size: 15px;
   }
@@ -70,10 +71,25 @@
   .kv span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
   .kv .hl { color: var(--text); font-weight: 600; }
 
-  .strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--gap); margin-bottom: var(--gap); }
+  .strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--gap); margin-bottom: var(--gap); }
   .tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
   .tile div { color: var(--text-2); font-size: .85rem; }
   .tile strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .tile strong small, .tvdia strong small { font-size: .6em; color: var(--text-2); font-weight: 400; }
+
+  /* ---------- distribuição de SKUs ---------- */
+  #rankSku { grid-template-columns: repeat(3, 1fr); }
+  #rankSku .rrow, #rankSku .rk .cab { grid-template-columns: 2.2rem minmax(0, 1fr) 22% 4rem 4.4rem; }
+  #rankSku .rrow .pos { color: var(--muted); font-variant-numeric: tabular-nums; padding: 0; justify-content: flex-start; }
+  #rankSku .rk .cab > :nth-child(2), #rankSku .rrow > :nth-child(2) { border-left: 0; padding-left: 0; justify-content: flex-start; }
+  #rankSku .rrow.mesa .pos { visibility: hidden; }
+  #rankSku .rk.semv .cab, #rankSku .rk.semv .rrow { grid-template-columns: minmax(0, 1fr) 6rem 4.6rem; }
+  .rk.semv .lista { max-height: 560px; overflow: auto; }
+  .rk.semv .rrow > :first-child { display: block; text-align: left; padding-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rk.semv .rrow .cat { color: var(--text-2); font-size: .82rem; white-space: nowrap; }
+  .skufil { display: inline-flex; gap: 4px; margin-left: auto; }
+  .skufil button { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; font-size: .8rem; cursor: pointer; }
+  .skufil button.on { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
 
   .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: var(--gap); margin-bottom: var(--gap); }
   .grid3 { display: grid; grid-template-columns: 1fr; gap: var(--gap); margin-bottom: var(--gap); align-items: start; }
@@ -175,7 +191,7 @@
     display: flex; justify-content: space-between; align-items: baseline; color: var(--text-2); }
   .tvk .tvmesa strong { font-size: 26px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tvk .tvmesa span { white-space: nowrap; margin-right: 6px; }
-  .tvdia { display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px; }
+  .tvdia { display: grid; grid-template-columns: repeat(7, 1fr); gap: 18px; }
   .tvdia div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 20px;
     font-size: 20px; color: var(--text-2); }
   .tvdia strong { display: block; font-size: 38px; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -201,7 +217,7 @@
   body.tv-det #app { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; max-width: none;
     padding: 22px 30px; overflow: hidden; transform-origin: 0 0; }
   body.tv-det .cards, body.tv-det .rank { grid-template-columns: repeat(3, 1fr); }
-  body.tv-det .strip { grid-template-columns: repeat(6, 1fr); }
+  body.tv-det .strip { grid-template-columns: repeat(7, 1fr); }
   body.tv-det header .grow { display: block; }
   body.tv-det .tabs { width: auto; }
   body.tv-det .rrow, body.tv-det .rk .cab { grid-template-columns: minmax(0, 1fr) 13% 4rem 4.8rem 4.8rem 5rem; row-gap: 0; }
@@ -220,6 +236,16 @@
   body.tv-det .rrow { padding: 3px 4px; }
   body.tv-det .grid3 .panel { padding: 10px 14px; }
   body.tv-det .grid3 td, body.tv-det .grid3 th { padding: 3px 6px; }
+  body.tv-det:not([data-pag="4"]) #secSku { display: none; }
+  body.tv-det[data-pag="4"] .cards, body.tv-det[data-pag="4"] .strip, body.tv-det[data-pag="4"] #rank,
+  body.tv-det[data-pag="4"] .grid3, body.tv-det[data-pag="4"] #extras, body.tv-det[data-pag="4"] #extras2 { display: none; }
+  body.tv-det[data-pag="4"] .rrow { padding: 12px 4px; font-size: 1.05rem; }
+  body.tv-det[data-pag="4"] .rk { padding: 14px 16px 8px; }
+  body.tv-det[data-pag="4"] .rk-tot strong { font-size: 3rem; }
+  body.tv-det[data-pag="4"] .mbar { height: 16px; }
+  body.tv-det[data-pag="4"] .rk h2 { font-size: 1.4rem; }
+  body.tv-det[data-pag="4"] .rk.semv .lista { max-height: none; overflow: hidden; }
+  body.tv-det[data-pag="4"] .skufil { display: none; }
   body.tv-det[data-pag="1"] #extras, body.tv-det[data-pag="1"] #extras2,
   body.tv-det[data-pag="2"] #extras2, body.tv-det[data-pag="3"] #extras { display: none; }
   body.tv-det[data-pag="3"] .cards, body.tv-det[data-pag="3"] .strip, body.tv-det[data-pag="3"] #rank,
@@ -265,10 +291,11 @@
   }
   @media (max-width: 1200px) {
     .rank { grid-template-columns: 1fr 1fr; }
-    .strip { grid-template-columns: repeat(3, 1fr); }
+    .strip { grid-template-columns: repeat(4, 1fr); }
+    #rankSku { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 900px) {
-    .cards, .grid2, .rank, #rank2, #rank3 { grid-template-columns: 1fr; }
+    .cards, .grid2, .rank, #rank2, #rank3, #rankSku { grid-template-columns: 1fr; }
     .strip { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 700px) {
@@ -278,6 +305,11 @@
     .tabs { width: 100%; } .tabs button { flex: 1; }
     .ctrl { width: 100%; flex-wrap: wrap; } .ctrl select { flex: 1 1 100%; } .ctrl button { flex: 1; }
     .rrow, #rank3 .rrow { grid-template-columns: repeat(4, 1fr); row-gap: 2px; }
+    #rankSku .rrow { grid-template-columns: 2rem 1fr 1fr; }
+    #rankSku .rrow .nm { grid-column: 2 / -1; }
+    #rankSku .rrow .p { grid-column: 2; }
+    #rankSku .rk.semv .rrow { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 10px; }
+    #rankSku .rk.semv .rrow > :first-child { grid-column: auto; }
     .rrow .bw { display: none; }
     .rrow > * { border-left: 0 !important; padding: 0 !important; display: block; text-align: left; }
     .rrow [data-l]::before { content: attr(data-l); display: block; font-size: .68rem; color: var(--muted); font-weight: 400; }
@@ -343,6 +375,13 @@
   #rel .st-warning { color: #a36a00; font-weight: 700; }
   #rel .st-critical { color: #c22d2d; font-weight: 700; }
   #rel .st-none { color: #777; }
+  #rel table.tsku { font-size: 8.5pt; }
+  #rel table.tsku td.nome, #rel table.tsku th:nth-child(2) { text-align: left; }
+  #rel tr.tot td { background: #f6f6f6; font-weight: 600; }
+  #rel .sku-l { margin: 0; font-size: 9.5pt; }
+  #rel .semv { columns: 3; column-gap: 14px; font-size: 7.5pt; }
+  #rel .semv div { break-inside: avoid; padding: 1px 0 2px; border-bottom: 1px solid #e4e4e4; }
+  #rel .semv .s { display: block; color: #666; font-size: 6.5pt; }
   #rel .dia { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 4px; }
   #rel .dia div { border: 1px solid #c9c9c9; border-radius: 4px; padding: 5px 8px; font-size: 8pt; color: #555; }
   #rel .dia strong { display: block; font-size: 11pt; color: #111; }
@@ -395,6 +434,11 @@
     <div class="rank" id="rank3"></div>
   </section>
 
+  <section id="secSku">
+    <div class="extras-tit"><h2>Distribuição de SKUs</h2><span class="muted" id="skuInfo"></span></div>
+    <div class="rank" id="rankSku"></div>
+  </section>
+
   <section class="grid3">
     <div class="panel"><h2>Faltas da próxima entrega <span class="muted" id="faltasQtd" style="font-weight:400"></span></h2><div id="faltas"></div></div>
   </section>
@@ -415,7 +459,7 @@
 <nav id="tvSel" aria-label="Escolher painel da TV">
   <div><span>Painel</span><button data-modo="resumo">Resumo</button><button data-modo="detalhe">Detalhe por vendedor</button></div>
   <div id="tvSelMesa"><span>Mesa</span></div>
-  <div id="tvSelTela"><span>Tela</span><button data-tela="alternar">Alternar a cada 30 s</button><button data-tela="principais">Fixa: metas principais</button><button data-tela="extras">Fixa: metas extras</button><button data-tela="teto">Fixa: metas em %</button></div>
+  <div id="tvSelTela"><span>Tela</span><button data-tela="alternar">Alternar a cada 30 s</button><button data-tela="principais">Fixa: metas principais</button><button data-tela="extras">Fixa: metas extras</button><button data-tela="teto">Fixa: metas em %</button><button data-tela="sku">Fixa: distribuição</button></div>
 </nav>
 
 <div id="det" role="dialog" aria-modal="true">
@@ -483,7 +527,7 @@ let D = null, aba = "GERAL", vendSel = "", pagina = 1;
 // ?tv ou ?tv=resumo -> resumo fixo; ?tv=detalhe -> painel com vendedores. &mesa=geral|a|b|rodizio
 const TV_MODO = (params.get("tv") || "").toLowerCase() === "detalhe" ? "detalhe" : "resumo";
 // detalhe: &tela=principais|extras deixa a tela parada; sem o parâmetro alterna a cada 30 s
-const TV_TELA = { principais: 1, extras: 2, teto: 3 }[(params.get("tela") || "").toLowerCase()] || 0;
+const TV_TELA = { principais: 1, extras: 2, teto: 3, sku: 4 }[(params.get("tela") || "").toLowerCase()] || 0;
 
 /* ---------------- formatação ---------------- */
 const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
@@ -549,6 +593,82 @@ async function iniciar() {
     } catch { erro.textContent = "Senha incorreta."; }
     bt.disabled = false; bt.textContent = "Entrar";
   });
+}
+
+/* ---------------- distribuição de SKUs ---------------- */
+const CAT_MKP = new Set(["MKP", "NAB e MKP"]);
+const ORDEM_CAT = { Cerveja: 1, NAB: 2, "NAB e MKP": 3, MKP: 4 };
+const ordemCat = e => ORDEM_CAT[e.categoria] || 9;   // sem tipo por último
+let skuFiltro = "todos";
+const estoque = () => (D.estoque || []);
+function liberados() {
+  const e = estoque();
+  return e.length ? { set: new Set(e.map(x => x.cod)), total: e.length, mkp: e.filter(x => CAT_MKP.has(x.categoria)).length } : null;
+}
+/* SKUs diferentes vendidos por um grupo de vendedores (só os liberados no estoque, quando há estoque) */
+function skuDe(vs) {
+  const setores = new Set(vs.map(v => v.setor)), lib = liberados(), tot = new Set(), mkp = new Set();
+  for (const i of D.itens) {
+    if (!setores.has(i.setor) || i.cod == null || (lib && !lib.set.has(i.cod))) continue;
+    tot.add(i.cod);
+    if (CAT_MKP.has(i.categoria)) mkp.add(i.cod);
+  }
+  return { total: tot.size, mkp: mkp.size, vendidos: tot };
+}
+const daEquipe = vs => { const t = vs.filter(v => D.mesas[v.mesa]); return t.length ? t : vs; };
+const pctLib = (n, de) => de ? fPct(n / de) : "—";
+/* produtos liberados com saldo e sem venda para o grupo */
+function semVenda(vs, soMkp) {
+  const vend = skuDe(vs).vendidos;
+  return estoque().filter(e => e.saldo > 0 && !vend.has(e.cod) && (!soMkp || CAT_MKP.has(e.categoria)))
+    .sort((a, b) => ordemCat(a) - ordemCat(b) || b.saldo - a.saldo);
+}
+
+function renderSku(vs) {
+  const lib = liberados(), eq = daEquipe(vs), geral = skuDe(eq);
+  document.getElementById("skuInfo").textContent = lib
+    ? `Produtos diferentes vendidos para a próxima entrega · estoque do dia: ${lib.total} SKUs liberados (${lib.mkp} de MKP, Red Bull incluso)`
+    : "Produtos diferentes vendidos para a próxima entrega · sem o estoque_dia.csv: sem % e sem a lista de produtos sem venda";
+  const mesas = vendSel ? [] : [...new Set(eq.map(v => v.mesa))].filter(m => D.mesas[m]);
+  const quadro = (chave, titulo, cor, de) => {
+    const x = geral[chave];
+    let h = `<article class="rk" style="--k:var(--k-${cor})"><h2><i class="dot"></i>${titulo} <small>SKUs no dia</small></h2>
+      <div class="rk-tot"><strong>${x}</strong><span class="sec">${de ? `de ${de} liberados · ${pctLib(x, de)} distribuídos` : "SKUs diferentes"}</span></div>
+      <div class="cab"><span>#</span><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span><span>Distribuição</span><span>SKUs</span><span>% estoque</span></div>`;
+    const linha = (nome, n, cls, pos, attrs = "") => {
+      const ref = de || Math.max(geral[chave], 1), larg = Math.min(n / ref, 1) * 100;
+      return `<div class="rrow ${cls}" ${attrs}><span class="pos">${pos}</span><span class="nm">${nome}</span>
+        <span class="bw"><span class="mbar" title="${n} de ${ref}"><i style="width:${larg}%;background:var(--k-${cor})"></i></span></span>
+        <span class="p" data-l="SKUs">${n}</span><span class="v" data-l="% estoque">${pctLib(n, de)}</span></div>`;
+    };
+    for (const m of mesas) {
+      const gv = eq.filter(v => v.mesa === m);
+      h += linha(`${esc(nomeMesa(m))} <small>${esc(gv[0].gerente)}</small>`, skuDe(gv)[chave], "mesa", "");
+    }
+    if (mesas.length) h += `<div class="sep"></div>`;
+    const ord = eq.map(v => ({ v, n: skuDe([v])[chave] })).sort((a, b) => b.n - a.n);
+    h += ord.map((o, k) => linha(`<small>${o.v.setor}</small>${esc(o.v.nome)}`, o.n, TV ? "" : "click", `${k + 1}º`,
+                                 `data-s="${o.v.setor}" title="${esc(o.v.nome)} · ${esc(o.v.mesa)}"`)).join("");
+    return h + `</article>`;
+  };
+  let h = quadro("total", "Distribuição total", "sku", lib && lib.total) + quadro("mkp", "Distribuição MKP", "mkp", lib && lib.mkp);
+  // produtos em estoque sem venda
+  h += `<article class="rk semv" style="--k:var(--k-sem)"><h2><i class="dot"></i>Em estoque sem venda
+    <span class="skufil"><button data-f="todos" class="${skuFiltro === "todos" ? "on" : ""}">Todos</button><button data-f="mkp" class="${skuFiltro === "mkp" ? "on" : ""}">Só MKP</button></span></h2>`;
+  if (!lib) h += `<div class="vazio">Coloque o estoque_dia.csv na pasta e rode o gerar.py.</div>`;
+  else {
+    const sv = semVenda(eq, skuFiltro === "mkp"), lim = TV ? 16 : sv.length;
+    h += `<div class="rk-tot"><strong>${sv.length}</strong><span class="sec">produto${sv.length === 1 ? "" : "s"} com saldo e sem venda${vendSel ? " deste vendedor" : aba !== "GERAL" ? " nesta mesa" : ""}</span></div>
+      <div class="cab"><span>Produto</span><span>Tipo</span><span>Saldo</span></div><div class="lista">` +
+      (sv.length ? sv.slice(0, lim).map(e => `<div class="rrow"><span title="${esc(e.nome)} · ${e.cod}"><small class="muted">${e.cod}</small> ${esc(e.nome)}</span>
+        <span class="cat" data-l="Tipo">${esc(e.categoria || "Sem tipo")}</span><span class="v" data-l="Saldo">${nf0.format(e.saldo)}</span></div>`).join("")
+                 : `<div class="vazio">Todos os produtos com saldo tiveram venda.</div>`) +
+      (sv.length > lim ? `<div class="vazio" style="margin-top:6px">+ ${sv.length - lim} produto(s)</div>` : "") + `</div>`;
+  }
+  const el = document.getElementById("rankSku");
+  el.innerHTML = h + `</article>`;
+  el.querySelectorAll(".skufil button").forEach(b => b.onclick = () => { skuFiltro = b.dataset.f; renderSku(vs); });
+  if (!TV) el.querySelectorAll(".rrow.click").forEach(e => e.onclick = () => abrirVendedor(+e.dataset.s));
 }
 
 /* ---------------- agregação ---------------- */
@@ -630,10 +750,11 @@ function render() {
   const setores = new Set(vs.map(v => v.setor));
   renderCards(somarKpis(vs));
   const fs = (D.faltas || []).filter(f => setores.has(f.setor));
-  renderStrip(somarDia(vs), fs);
+  renderStrip(somarDia(vs), fs, vs);
   renderRank("rank", vs, KPIS, false);
   renderRank("rank2", vs, EXTRAS, true);
   renderRank("rank3", vs, INVERSOS, true);
+  renderSku(vs);
   renderFaltas(fs);
 }
 
@@ -658,11 +779,16 @@ function renderCards(k) {
   }).join("");
 }
 
-function renderStrip(d, fs) {
+/* tile "SKUs no dia": total / liberados e MKP */
+function tileSku(vs) {
+  const k = skuDe(daEquipe(vs)), lib = liberados();
+  return [`SKUs no dia${lib ? ` (de ${lib.total})` : ""}`, `<span style="white-space:nowrap">${k.total}<small> · MKP ${k.mkp}</small></span>`];
+}
+function renderStrip(d, fs, vs) {
   const frs = fs.reduce((a, f) => a + f.rs, 0);
   const t = [["Faturamento do dia", fRS(d.rs)], ["Volume do dia", fHL(d.hl) + " HL"], ["Pedidos", nf0.format(d.pedidos)],
              ["Clientes positivados", nf0.format(d.clientes)], ["Ticket médio", fRS(d.ticket)],
-             [`Faltas (${fs.length} ite${fs.length === 1 ? "m" : "ns"})`, fRS(frs), fs.length ? "st-critical" : ""]];
+             [`Faltas (${fs.length} ite${fs.length === 1 ? "m" : "ns"})`, fRS(frs), fs.length ? "st-critical" : ""], tileSku(vs)];
   document.getElementById("strip").innerHTML =
     t.map(([a, b, c]) => `<div class="tile"><div>${a}</div><strong class="${c || ""}">${b}</strong></div>`).join("");
 }
@@ -835,7 +961,8 @@ function renderTv(mesa) {
   const d = somarDia(vs), fs = (D.faltas || []).filter(f => setores.has(f.setor)), frs = fs.reduce((a, f) => a + f.rs, 0);
   const t = [["Faturamento do dia", fRS(d.rs)], ["Volume do dia", fHL(d.hl) + " HL"], ["Pedidos", nf0.format(d.pedidos)],
              ["Clientes positivados", nf0.format(d.clientes)], ["Ticket médio", fRS(d.ticket)],
-             [`Faltas (${fs.length} ite${fs.length === 1 ? "m" : "ns"})`, `<span class="${fs.length ? "st-critical" : ""}">${fRS(frs)}</span>`]];
+             [`Faltas (${fs.length} ite${fs.length === 1 ? "m" : "ns"})`, `<span class="${fs.length ? "st-critical" : ""}">${fRS(frs)}</span>`],
+             tileSku(vs)];
   document.getElementById("tvDia").innerHTML = t.map(([a, b]) => `<div>${a}<strong>${b}</strong></div>`).join("");
 }
 
@@ -860,7 +987,7 @@ function blocoTeto(n, x, mesa, mesas) {
     <div class="tvmesas${mesa === "GERAL" ? "" : " empilhado"}">${rodape}</div></article>`;
 }
 
-/* Detalhe por vendedor: cada mesa tem 3 telas (metas principais, extras e devolução/contas). */
+/* Detalhe por vendedor: cada mesa tem 4 telas (metas principais, extras, metas em % e distribuição). */
 function irTela(t) {
   aba = t[0]; pagina = t[1];
   document.body.dataset.pag = pagina;
@@ -885,7 +1012,7 @@ function montarSeletor(mesa) {
   boxMesa.innerHTML = `<span>Mesa</span>` + opcoes.map(m =>
     `<button data-mesa="${esc(param(m))}" class="${m === mesa ? "on" : ""}">${esc(nomeMesa(m))}</button>`).join("");
   sel.querySelectorAll("[data-modo]").forEach(b => b.classList.toggle("on", b.dataset.modo === TV_MODO));
-  const telaAtual = ["alternar", "principais", "extras", "teto"][TV_TELA];
+  const telaAtual = ["alternar", "principais", "extras", "teto", "sku"][TV_TELA];
   sel.querySelectorAll("[data-tela]").forEach(b => b.classList.toggle("on", b.dataset.tela === telaAtual));
   document.getElementById("tvSelTela").style.display = TV_MODO === "detalhe" ? "" : "none";
   sel.onclick = e => {
@@ -928,7 +1055,7 @@ function modoTv() {
     return;
   }
   const mesas = mesa === "RODIZIO" ? ["GERAL", ...Object.keys(D.mesas)] : [mesa];
-  const telas = mesas.flatMap(a => TV_TELA ? [[a, TV_TELA]] : [[a, 1], [a, 2], [a, 3]]);
+  const telas = mesas.flatMap(a => TV_TELA ? [[a, TV_TELA]] : [[a, 1], [a, 2], [a, 3], [a, 4]]);
   let i = 0, t0 = Date.now();
   irTela(telas[0]);
   const prog = document.getElementById("tvProg");
@@ -1050,7 +1177,26 @@ function relMesa(m) {
   return `<section class="pg">${cabRel(titulo, sub)}
     <h2>Resultado das metas</h2>${tabelaMetas(somarKpis(vs))}
     <h2>Venda da próxima entrega</h2>${blocoDia(somarDia(vs), (D.faltas || []).filter(f => setores.has(f.setor)))}
-    <h2>Vendedores (ordenados por % de Cerveja)</h2>${tabVend}${rodRel()}</section>`;
+    <h2>Vendedores (ordenados por % de Cerveja)</h2>${tabVend}
+    <h2>Distribuição de SKUs (ranking)</h2>${tabelaSku(vs)}${listaSemVenda(vs)}${rodRel()}</section>`;
+}
+
+function tabelaSku(vs) {
+  const lib = liberados(), eq = daEquipe(vs);
+  const ord = eq.map(v => ({ v, k: skuDe([v]) })).sort((a, b) => b.k.total - a.k.total);
+  const g = skuDe(eq);
+  return `<table class="tsku"><thead><tr><th>#</th><th>Vendedor</th><th>SKUs total</th><th>% do estoque</th><th>SKUs MKP</th><th>% do MKP</th></tr></thead><tbody>` +
+    ord.map((o, i) => `<tr><td>${i + 1}º</td><td class="nome">${o.v.setor} · ${esc(o.v.nome)}</td><td><b>${o.k.total}</b></td><td>${pctLib(o.k.total, lib && lib.total)}</td>
+      <td><b>${o.k.mkp}</b></td><td>${pctLib(o.k.mkp, lib && lib.mkp)}</td></tr>`).join("") +
+    `<tr class="tot"><td></td><td>Total${lib ? ` (liberados: ${lib.total} · MKP ${lib.mkp})` : ""}</td><td><b>${g.total}</b></td><td>${pctLib(g.total, lib && lib.total)}</td>
+      <td><b>${g.mkp}</b></td><td>${pctLib(g.mkp, lib && lib.mkp)}</td></tr></tbody></table>`;
+}
+function listaSemVenda(vs) {
+  if (!liberados()) return "";
+  const sv = semVenda(daEquipe(vs), false);
+  return `<h2>Em estoque sem venda (${sv.length})</h2>` + (sv.length
+    ? `<div class="semv">${sv.map(e => `<div><span>${esc(e.nome)}</span><span class="s">${esc(e.categoria || "Sem tipo")} · saldo ${nf0.format(e.saldo)}</span></div>`).join("")}</div>`
+    : `<p>Todos os produtos com saldo tiveram venda.</p>`);
 }
 
 function relVendedor(v, comClientes) {
@@ -1058,6 +1204,9 @@ function relVendedor(v, comClientes) {
   let h = `<section class="pg">${cabRel(`${v.setor} · ${v.nome}`, `${nomeMesa(v.mesa)} · Gerente: ${v.gerente}`)}
     <h2>Resultado das metas</h2>${tabelaMetas(v.kpis)}
     <h2>Venda da próxima entrega</h2>${blocoDia(v.dia, fs)}`;
+  { const k = skuDe([v]), lib = liberados();
+    h += `<h2>Distribuição de SKUs</h2><p class="sku-l">${k.total} SKUs${lib ? ` de ${lib.total} liberados (${pctLib(k.total, lib.total)})` : ""} ·
+      MKP ${k.mkp}${lib ? ` de ${lib.mkp} (${pctLib(k.mkp, lib.mkp)})` : ""}</p>`; }
   if (comClientes) {
     const cs = D.clientes.filter(c => c.setor === v.setor).sort((a, b) => b.rs - a.rs);
     h += `<h2>Clientes da próxima entrega (${cs.length})</h2>` + (cs.length
@@ -1069,6 +1218,7 @@ function relVendedor(v, comClientes) {
       h += `<h2>Itens em falta</h2><table><thead><tr><th>Cliente</th><th>Produto</th><th>Pedido</th><th>Qtd</th><th>R$</th></tr></thead><tbody>` +
         fs.map(f => `<tr><td class="nome">${esc(f.cliente)}</td><td class="nome">${esc(f.produto)}</td><td>${f.pedido}</td><td>${nf0.format(f.qtd)}</td><td>${fRS2(f.rs)}</td></tr>`).join("") +
         `</tbody></table>`;
+    h += listaSemVenda([v]);
   }
   return h + rodRel() + `</section>`;
 }

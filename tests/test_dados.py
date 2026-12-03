@@ -168,3 +168,12 @@ def test_ler_produtos_sem_coluna_he(tmp_path):
     arq = tmp_path / "p.xlsx"
     pd.DataFrame([{"Cod": 1, "Nom_Prod": "Skol", "Nome Marca": "Skol", "Tipo Prod": "Cerveja TT"}]).to_excel(arq, index=False)
     assert not ler_produtos(arq)["he"].any()
+
+
+def test_ler_estoque(tmp_path):
+    from painel.dados import ler_estoque
+    arq = tmp_path / "estoque_dia.csv"
+    arq.write_bytes(("CodigoProduto;DescricaoProduto;UnidadeMedida;GradeEstoque;GradeCadastrada;Reserva;Saida;SaldoDisponivel\n"
+                     "347;SUKITA PET 1L;Caixa;1;307;0;12;295\n1164;SUKITA UVA LATA;Caixa;1;572;572;0;0\n").encode("utf-8-sig"))
+    e = ler_estoque(arq)
+    assert list(e.cod) == [347, 1164] and e.saldo.tolist() == [295, 0] and e.nome[0] == "SUKITA PET 1L"

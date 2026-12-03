@@ -208,6 +208,26 @@ def ler_metas_gv(caminho: str | Path) -> pd.DataFrame:
     return pd.DataFrame(linhas, columns=["kpi", "mesa", "gerente", "meta", "real", "premio"])
 
 
+def ler_estoque(caminho: str | Path) -> pd.DataFrame:
+    """Produtos liberados para venda no dia (estoque_dia.csv do CORA): cod, nome, saldo disponível."""
+    e = pd.read_csv(caminho, sep=";", encoding=_codificacao(caminho), dtype=str, keep_default_na=False)
+    e.columns = [normalizar(c) for c in e.columns]
+    col_cod = next(c for c in e.columns if c in ("codigoproduto", "codigo_produto", "cod_produto", "cod"))
+    col_nome = next((c for c in e.columns if c.startswith("descricao") or c.startswith("desc")), None)
+    col_saldo = next((c for c in e.columns if c.startswith("saldo")), None)
+
+    def num(s):
+        return pd.to_numeric(s.str.strip().str.replace(".", "", regex=False).str.replace(",", ".", regex=False),
+                             errors="coerce")
+
+    out = pd.DataFrame({"cod": pd.to_numeric(e[col_cod].str.strip(), errors="coerce"),
+                        "nome": e[col_nome].str.strip() if col_nome else "",
+                        "saldo": num(e[col_saldo]).fillna(0.0) if col_saldo else 0.0})
+    out = out.dropna(subset=["cod"])
+    out["cod"] = out["cod"].astype(int)
+    return out.drop_duplicates("cod").reset_index(drop=True)
+
+
 def ler_p2(caminho: str | Path) -> pd.DataFrame:
     """Produtos de NAB Zero P2 e Pepsi P2 (coluna 'Embal 13' do volume_P2.xlsx)."""
     p = pd.read_excel(caminho)

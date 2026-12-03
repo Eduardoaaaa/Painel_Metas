@@ -313,3 +313,38 @@ def test_cobertura_maior_e_melhor():
     assert b["real"] == pytest.approx(0.4) and b["bateu"] is False
     g = d["kpis"]["Cobertura Match"]
     assert g["meta"] is None and g["dentro"] == 1 and g["total"] == 2
+
+
+ESTOQUE = pd.DataFrame([{"cod": c, "nome": f"P{c}", "saldo": s} for c, s in [(1, 10), (2, 5), (3, 8), (4, 0), (6, 3)]])
+
+
+def test_distribuicao_de_skus_total_e_mkp():
+    d = montar_dados(vendas(item(produto=1), item(produto=1, pedido=2), item(produto=3), item(produto=4),
+                            item(setor=201, produto=2)),
+                     PRODUTOS, METAS, EQUIPE, DIAS_NOV, datetime(2026, 11, 26), estoque=ESTOQUE)
+    ana = next(x for x in d["vendedores"] if x["setor"] == 101)
+    assert ana["sku"] == {"total": 3, "mkp": 2}  # Skol, Ypê e Red Bull (Red Bull conta em MKP)
+    assert d["mesas"]["MESA B"]["sku"] == {"total": 1, "mkp": 0}
+    assert d["sku"] == {"total": 4, "mkp": 2}
+    est = {e["cod"]: e for e in d["estoque"]}
+    assert est[3]["categoria"] == "MKP" and est[6]["categoria"] is None
+    assert {i["cod"] for i in d["itens"]} == {1, 2, 3, 4}
+
+
+def test_distribuicao_ignora_produto_fora_do_estoque():
+    d = montar_dados(vendas(item(produto=1), item(produto=5)), PRODUTOS, METAS, EQUIPE, DIAS_NOV,
+                     datetime(2026, 11, 26), estoque=ESTOQUE[ESTOQUE.cod != 5])
+    assert d["sku"]["total"] == 1
+
+
+def test_distribuicao_sem_estoque_conta_tudo():
+    d = dados(item(produto=1), item(produto=5))
+    assert d["sku"]["total"] == 2 and d["estoque"] == []
+
+
+def test_meta_em_branco_vira_sem_meta():
+    metas = METAS.assign(meta=METAS["meta"].where(METAS["kpi"] != "CERVEJA", 0.0))
+    d = montar_dados(vendas(item()), PRODUTOS, metas, EQUIPE, DIAS_NOV, datetime(2026, 11, 26))
+    c = d["kpis"]["Cerveja"]
+    assert c["meta"] is None and c["bateu"] is None and c["dia"] == 1.0
+    assert d["kpis"]["NAB"]["meta"] == 100.0

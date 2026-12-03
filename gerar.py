@@ -14,8 +14,8 @@ from pathlib import Path
 
 from painel.calculo import calendario_padrao, montar_dados, proxima_entrega
 from painel.cripto import cifrar
-from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_metas, ler_metas_gv, ler_p2, ler_produtos,
-                          ler_vendas)
+from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_estoque, ler_metas, ler_metas_gv, ler_p2,
+                          ler_produtos, ler_vendas)
 
 MARCADOR = "/*__PAYLOAD__*/null"
 # dados que não aparecem no painel: não vão para a página publicada
@@ -72,10 +72,14 @@ def main() -> None:
     p2 = ler_p2(arq_p2) if arq_p2.exists() else None
     if p2 is None:
         print("! volume_P2.xlsx não encontrado: NAB Zero P2 e Pepsi P2 ficam sem a venda do dia.")
+    arq_estoque = pasta / "estoque_dia.csv"
+    estoque = ler_estoque(arq_estoque) if arq_estoque.exists() else None
+    if estoque is None:
+        print("! estoque_dia.csv não encontrado: distribuição sem % do estoque e sem a lista de produtos sem venda.")
     dias = obter_calendario(pasta, proxima_entrega(vendas))
     atualizado = datetime.fromtimestamp(arq_vendas.stat().st_mtime)
 
-    dados = montar_dados(vendas, produtos, metas, equipe, dias, atualizado, p2=p2, gv=gv)
+    dados = montar_dados(vendas, produtos, metas, equipe, dias, atualizado, p2=p2, gv=gv, estoque=estoque)
     senha = obter_senha(pasta)
     arq_salt = pasta / ".painel_salt"
     if not arq_salt.exists():
@@ -108,6 +112,16 @@ def main() -> None:
         print(f"  {nome:11} {pct:>5}  meta {fmt(k['meta'], k['unidade'])}  real {fmt(k['real'], k['unidade'])}"
               f"  dia +{fmt(k['dia'], k['unidade'])}  falta {fmt(k['falta'], k['unidade'])}")
     d = dados["dia"]
+    sku, est = dados["sku"], dados["estoque"]
+    if est:
+        n_mkp = sum(1 for e in est if e["categoria"] in ("MKP", "NAB e MKP"))
+        vendidos = {i["cod"] for i in dados["itens"]}
+        sem = sum(1 for e in est if e["saldo"] > 0 and e["cod"] not in vendidos)
+        print(f"  SKUs: {sku['total']} de {len(est)} liberados | MKP {sku['mkp']} de {n_mkp} | "
+              f"{sem} em estoque sem venda")
+    top = sorted((v for v in dados["vendedores"] if v["mesa"] != "OUTROS"), key=lambda v: -v["sku"]["total"])[:3]
+    if top:
+        print("  Mais SKUs: " + " | ".join(f"{v['setor']} {v['nome']} {v['sku']['total']}" for v in top))
     print(f"  Dia: {fmt(d['rs'], 'R$')} | {fmt(d['hl'], 'HL')} | {d['pedidos']} pedidos | {d['clientes']} clientes")
     for a in dados["avisos"]:
         print(f"! {a}")
