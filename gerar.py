@@ -114,7 +114,7 @@ def main() -> None:
     d = dados["dia"]
     sku, est = dados["sku"], dados["estoque"]
     if est:
-        n_mkp = sum(1 for e in est if e["categoria"] in ("MKP", "NAB e MKP"))
+        n_mkp = sum(1 for e in est if e["categoria"] == "MKP")  # sem Red Bull
         vendidos = {i["cod"] for i in dados["itens"]}
         sem = sum(1 for e in est if e["saldo"] > 0 and e["cod"] not in vendidos)
         print(f"  SKUs: {sku['total']} de {len(est)} liberados | MKP {sku['mkp']} de {n_mkp} | "

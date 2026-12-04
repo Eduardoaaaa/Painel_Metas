@@ -181,7 +181,9 @@ def _kpis_grupo(metas: pd.DataFrame, itens: pd.DataFrame, restantes: int, gv: pd
 
 
 # ---------------------------------------------------------------- distribuição de SKUs
-CATEGORIAS_MKP = {"MKP", "NAB e MKP"}
+# distribuição e venda MKP do dia: só MKP puro. Red Bull ("NAB e MKP") fica de fora aqui,
+# mas continua somando na meta de faturamento MKP (rs_mkp).
+CATEGORIAS_MKP = {"MKP"}
 
 
 def _categoria_produto(produtos: pd.DataFrame) -> dict:
@@ -198,7 +200,7 @@ def distribuicao(itens: pd.DataFrame, liberados: set | None = None) -> dict:
 
 
 def venda_mkp(itens: pd.DataFrame) -> dict:
-    """Venda do dia de MKP (Red Bull incluso): ranking de setores por R$ e produtos com quantidade."""
+    """Venda do dia de MKP (sem Red Bull): ranking de setores por R$ e produtos com quantidade."""
     m = itens[itens["categoria"].isin(CATEGORIAS_MKP)]
     if not len(m):
         return {"setores": [], "produtos": []}

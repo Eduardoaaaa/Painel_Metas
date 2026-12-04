@@ -626,7 +626,8 @@ async function iniciar() {
 }
 
 /* ---------------- distribuição de SKUs ---------------- */
-const CAT_MKP = new Set(["MKP", "NAB e MKP"]);
+// distribuição e venda MKP do dia: só MKP puro (Red Bull fica de fora aqui; segue na meta de faturamento MKP)
+const CAT_MKP = new Set(["MKP"]);
 const ORDEM_CAT = { Cerveja: 1, NAB: 2, "NAB e MKP": 3, MKP: 4 };
 const ordemCat = e => ORDEM_CAT[e.categoria] || 9;   // sem tipo por último
 let skuFiltro = "todos";
@@ -657,7 +658,7 @@ function semVenda(vs, soMkp) {
 function renderSku(vs) {
   const lib = liberados(), eq = daEquipe(vs), geral = skuDe(eq);
   document.getElementById("skuInfo").textContent = lib
-    ? `Produtos diferentes vendidos para a próxima entrega · estoque do dia: ${lib.total} SKUs liberados (${lib.mkp} de MKP, Red Bull incluso)`
+    ? `Produtos diferentes vendidos para a próxima entrega · estoque do dia: ${lib.total} SKUs liberados (${lib.mkp} de MKP, sem Red Bull)${TV ? "" : " · clique num vendedor para ver os produtos"}`
     : "Produtos diferentes vendidos para a próxima entrega · sem o estoque_dia.csv: sem % e sem a lista de produtos sem venda";
   const mesas = vendSel ? [] : [...new Set(eq.map(v => v.mesa))].filter(m => D.mesas[m]);
   const quadro = (chave, titulo, cor, de) => {
@@ -698,12 +699,38 @@ function renderSku(vs) {
   const el = document.getElementById("rankSku");
   el.innerHTML = h + `</article>`;
   el.querySelectorAll(".skufil button").forEach(b => b.onclick = () => { skuFiltro = b.dataset.f; renderSku(vs); });
-  if (!TV) el.querySelectorAll(".rrow.click").forEach(e => e.onclick = () => abrirVendedor(+e.dataset.s));
+  if (!TV) el.querySelectorAll(".rrow.click").forEach(e => e.onclick = () => abrirSkuVendedor(+e.dataset.s, "todos"));
+}
+
+/* Produtos que o vendedor distribuiu no dia (os mesmos que contam na distribuição): todos ou só MKP */
+function abrirSkuVendedor(setor, filtro) {
+  const v = D.vendedores.find(x => x.setor === setor), lib = liberados();
+  const prod = new Map();
+  for (const i of D.itens) {
+    if (i.setor !== setor || i.cod == null || (lib && !lib.set.has(i.cod))) continue;
+    const p = prod.get(i.cod) || { cod: i.cod, produto: i.produto, categoria: i.categoria, qtd: 0, rs: 0, clientes: new Set() };
+    p.qtd += i.qtd; p.rs += i.rs; p.clientes.add(i.cliente); prod.set(i.cod, p);
+  }
+  const todos = [...prod.values()], mkp = todos.filter(p => CAT_MKP.has(p.categoria));
+  const lista = (filtro === "mkp" ? mkp : todos).sort((a, b) => ordemCat(a) - ordemCat(b) || b.qtd - a.qtd);
+  const corpo = `<div class="skufil" style="margin:0 0 10px">
+      <button data-f="todos" class="${filtro === "todos" ? "on" : ""}">Distribuição total (${todos.length})</button>
+      <button data-f="mkp" class="${filtro === "mkp" ? "on" : ""}">Distribuição MKP (${mkp.length})</button></div>` +
+    (lista.length ? `<table class="resp"><thead><tr><th>Produto</th><th>Tipo</th><th>Qtd</th><th>R$</th><th>Clientes</th></tr></thead><tbody>` +
+      lista.map(p => `<tr><td>${esc(p.produto)} <span class="muted">${p.cod}</span></td><td data-l="Tipo">${esc(p.categoria || "Sem tipo")}</td>
+        <td data-l="Qtd" class="num">${nf0.format(p.qtd)}</td><td data-l="R$" class="num">${fRS2(p.rs)}</td>
+        <td data-l="Clientes" class="num">${p.clientes.size}</td></tr>`).join("") + "</tbody></table>"
+      : `<div class="vazio">Nenhum produto ${filtro === "mkp" ? "MKP " : ""}vendido para a próxima entrega.</div>`);
+  abrirDet(`${v.setor} · ${v.nome} · produtos vendidos`,
+    `${esc(v.mesa)} · ${todos.length} SKUs${lib ? ` de ${lib.total} liberados (${pctLib(todos.length, lib.total)})` : ""} · MKP ${mkp.length}${lib ? ` de ${lib.mkp} (${pctLib(mkp.length, lib.mkp)})` : ""}
+     · <a id="verCli">ver clientes →</a>`, corpo);
+  document.querySelectorAll("#detCorpo .skufil button").forEach(b => b.onclick = () => abrirSkuVendedor(setor, b.dataset.f));
+  document.getElementById("verCli").onclick = () => abrirVendedor(setor);
 }
 
 /* ---------------- venda MKP do dia ---------------- */
 let mkpSel = null, mkpOrdem = "rs";
-/* MKP (Red Bull incluso) vendido para a próxima entrega: por setor e por produto */
+/* MKP (sem Red Bull) vendido para a próxima entrega: por setor e por produto */
 function vendaMkp(vs) {
   const setores = new Set(vs.map(v => v.setor)), por = new Map(), prod = new Map();
   for (const i of D.itens) {
@@ -723,7 +750,7 @@ function renderMkp(vs) {
   const eq = daEquipe(vs);
   if (mkpSel && !eq.some(v => v.setor === mkpSel)) mkpSel = null;
   const tot = vendaMkp(eq);
-  document.getElementById("mkpInfo").textContent = "MKP vendido para a próxima entrega (Red Bull incluso)" +
+  document.getElementById("mkpInfo").textContent = "MKP vendido para a próxima entrega (sem Red Bull)" +
     (TV ? "" : " · clique num vendedor para ver os produtos dele");
   const doSetor = st => tot.por.get(st) || { rs: 0, qtd: 0, skus: new Set() };
   const ord = eq.map(v => ({ v, x: doSetor(v.setor) })).sort((a, b) => b.x.rs - a.x.rs);
@@ -788,7 +815,8 @@ function somarKpis(vs) {
     const c = vs.filter(v => v.kpis[n] && v.kpis[n].meta != null);
     if (INV.has(n)) { out[n] = somarInverso(vs, c, n); continue; }
     out[n] = c.length ? kpi(n, c.reduce((a, v) => a + v.kpis[n].meta, 0), c.reduce((a, v) => a + v.kpis[n].real, 0),
-                            c.reduce((a, v) => a + v.kpis[n].dia, 0)) : kpi(n, null, null, 0);
+                            c.reduce((a, v) => a + v.kpis[n].dia, 0))
+                 : kpi(n, null, null, vs.reduce((a, v) => a + ((v.kpis[n] && v.kpis[n].dia) || 0), 0));  // sem meta: mostra a venda do dia
     out[n].unidade = UN[n];
   }
   return out;

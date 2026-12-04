@@ -323,9 +323,10 @@ def test_distribuicao_de_skus_total_e_mkp():
                             item(setor=201, produto=2)),
                      PRODUTOS, METAS, EQUIPE, DIAS_NOV, datetime(2026, 11, 26), estoque=ESTOQUE)
     ana = next(x for x in d["vendedores"] if x["setor"] == 101)
-    assert ana["sku"] == {"total": 3, "mkp": 2}  # Skol, Ypê e Red Bull (Red Bull conta em MKP)
+    assert ana["sku"] == {"total": 3, "mkp": 1}  # Skol, Ypê e Red Bull; no MKP só Ypê (Red Bull fora)
     assert d["mesas"]["MESA B"]["sku"] == {"total": 1, "mkp": 0}
-    assert d["sku"] == {"total": 4, "mkp": 2}
+    assert d["sku"] == {"total": 4, "mkp": 1}
+    assert d["kpis"]["MKP"]["dia"] == 200.0  # na meta de faturamento MKP o Red Bull continua (Ypê + Red Bull)
     est = {e["cod"]: e for e in d["estoque"]}
     assert est[3]["categoria"] == "MKP" and est[6]["categoria"] is None
     assert {i["cod"] for i in d["itens"]} == {1, 2, 3, 4}
@@ -355,7 +356,7 @@ def test_venda_mkp_por_setor_e_produto():
     v = vendas(item(produto=3, rs=50.0), item(produto=4, rs=30.0, pedido=2), item(produto=3, rs=20.0, pedido=3),
                item(setor=201, produto=3, rs=200.0), item(produto=1, rs=999.0), item(setor=201, produto=4, rs=5.0, sit="CANCELADO"))
     r = venda_mkp(itens_do_dia(v, PRODUTOS))
-    assert [(x["setor"], x["rs"], x["qtd"], x["skus"]) for x in r["setores"]] == [(201, 200.0, 1.0, 1), (101, 100.0, 3.0, 2)]
+    assert [(x["setor"], x["rs"], x["qtd"], x["skus"]) for x in r["setores"]] == [(201, 200.0, 1.0, 1), (101, 70.0, 2.0, 1)]
     ype = r["produtos"][0]
     assert ype["cod"] == 3 and ype["qtd"] == 3.0 and ype["rs"] == 270.0 and ype["setores"] == 2
-    assert {x["cod"] for x in r["produtos"]} == {3, 4}  # cerveja fora, cancelado fora
+    assert {x["cod"] for x in r["produtos"]} == {3}  # cerveja, cancelado e Red Bull fora
