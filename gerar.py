@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
-from painel.calculo import calendario_padrao, montar_dados, proxima_entrega
+from painel.calculo import calendario_padrao, itens_do_dia, montar_dados, proxima_entrega, venda_mkp
 from painel.cripto import cifrar
 from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_estoque, ler_metas, ler_metas_gv, ler_p2,
                           ler_produtos, ler_vendas)
@@ -119,6 +119,13 @@ def main() -> None:
         sem = sum(1 for e in est if e["saldo"] > 0 and e["cod"] not in vendidos)
         print(f"  SKUs: {sku['total']} de {len(est)} liberados | MKP {sku['mkp']} de {n_mkp} | "
               f"{sem} em estoque sem venda")
+    mkp = venda_mkp(itens_do_dia(vendas, produtos, p2))
+    nomes = {v["setor"]: v["nome"] for v in dados["vendedores"]}
+    if mkp["setores"]:
+        print("  Mais MKP no dia: " + " | ".join(f"{x['setor']} {nomes.get(x['setor'], '')} {fmt(x['rs'], 'R$')}"
+                                                  for x in mkp["setores"][:3]))
+        x = mkp["produtos"][0]
+        print(f"  Produto MKP mais vendido: {x['produto']} ({x['qtd']:.0f} un, {fmt(x['rs'], 'R$')})")
     top = sorted((v for v in dados["vendedores"] if v["mesa"] != "OUTROS"), key=lambda v: -v["sku"]["total"])[:3]
     if top:
         print("  Mais SKUs: " + " | ".join(f"{v['setor']} {v['nome']} {v['sku']['total']}" for v in top))

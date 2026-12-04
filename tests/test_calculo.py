@@ -348,3 +348,14 @@ def test_meta_em_branco_vira_sem_meta():
     c = d["kpis"]["Cerveja"]
     assert c["meta"] is None and c["bateu"] is None and c["dia"] == 1.0
     assert d["kpis"]["NAB"]["meta"] == 100.0
+
+
+def test_venda_mkp_por_setor_e_produto():
+    from painel.calculo import venda_mkp
+    v = vendas(item(produto=3, rs=50.0), item(produto=4, rs=30.0, pedido=2), item(produto=3, rs=20.0, pedido=3),
+               item(setor=201, produto=3, rs=200.0), item(produto=1, rs=999.0), item(setor=201, produto=4, rs=5.0, sit="CANCELADO"))
+    r = venda_mkp(itens_do_dia(v, PRODUTOS))
+    assert [(x["setor"], x["rs"], x["qtd"], x["skus"]) for x in r["setores"]] == [(201, 200.0, 1.0, 1), (101, 100.0, 3.0, 2)]
+    ype = r["produtos"][0]
+    assert ype["cod"] == 3 and ype["qtd"] == 3.0 and ype["rs"] == 270.0 and ype["setores"] == 2
+    assert {x["cod"] for x in r["produtos"]} == {3, 4}  # cerveja fora, cancelado fora

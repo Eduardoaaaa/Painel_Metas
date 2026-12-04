@@ -62,6 +62,7 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
 - **Cobertura Match:** só o REAL da planilha, em %. Aqui quanto **maior**, melhor: bate quem chega na meta (90%). Mostra quanto falta em pontos percentuais. Total da mesa = linha do GV.
 - **Volume HE:** em HL. A venda do dia dos produtos marcados com `HE` na coluna **HE ?** da `base_produtos.xlsx` soma no REAL (e continua contando em Cerveja).
 - **Distribuição de SKUs:** produtos diferentes vendidos por vendedor para a próxima entrega (sem cancelados e sem faltas), no total e só MKP (Red Bull incluso), com % sobre os liberados no `estoque_dia.csv`. Ranking do maior para o menor. **Em estoque sem venda:** produtos do estoque com saldo que ninguém do filtro (geral, mesa ou vendedor) vendeu.
+- **Venda MKP do dia:** ranking dos setores pelo R$ de MKP vendido para a próxima entrega (Red Bull incluso), com quantidade e SKUs, e a lista de produtos MKP vendidos com quantidade, R$ e quantos setores venderam. Clique num vendedor para ver só os produtos dele; ordene por R$ ou por quantidade.
 - **Meta em branco** na planilha aparece como "Sem meta".
 - **NAB Zero P2 e Pepsi P2:** em HL. A venda do dia dos produtos do `volume_P2.xlsx` soma no REAL. A falta aparece em pacotes (1 pacote = 0,12 HL, arredondado para cima) ou como "✓ bateu".
 - **Ritmo esperado** = dias do calendário até a próxima entrega ÷ total de dias do calendário.
@@ -89,6 +90,7 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
   | `?tv=detalhe&mesa=b&tela=extras` | Detalhe da Mesa B **parado** nas metas extras |
   | `?tv=detalhe&tela=teto` | Detalhe **parado** nas metas em % (Devolução, Contas a receber e Cobertura Match) |
   | `?tv=detalhe&tela=sku` | Detalhe **parado** na distribuição de SKUs e produtos sem venda |
+  | `?tv=detalhe&tela=mkp` | Detalhe **parado** na venda MKP do dia (ranking e produtos) |
 
   - Na barra de escolha, o painel de detalhe tem também **Tela: Alternar a cada 30 s / Fixa: metas principais / Fixa: metas extras**.
   - A escolha fica no link, então depois de cada recarga (a cada 5 minutos) a TV continua no mesmo painel.

@@ -87,6 +87,17 @@
   .rk.semv .lista { max-height: 560px; overflow: auto; }
   .rk.semv .rrow > :first-child { display: block; text-align: left; padding-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rk.semv .rrow .cat { color: var(--text-2); font-size: .82rem; white-space: nowrap; }
+  /* ---------- venda MKP do dia ---------- */
+  #rankMkp { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+  #rankMkp .rkm .rrow, #rankMkp .rkm .cab { grid-template-columns: 2.2rem minmax(0, 1fr) 16% 6.4rem 3.8rem 3.4rem; }
+  #rankMkp .prd .rrow, #rankMkp .prd .cab { grid-template-columns: minmax(0, 1fr) 4.2rem 6.4rem 4.4rem; }
+  #rankMkp .rrow .pos { color: var(--muted); font-variant-numeric: tabular-nums; padding: 0; justify-content: flex-start; }
+  #rankMkp .rkm .cab > :nth-child(2), #rankMkp .rkm .rrow > :nth-child(2) { border-left: 0; padding-left: 0; justify-content: flex-start; }
+  #rankMkp .rrow.mesa .pos { visibility: hidden; }
+  #rankMkp .prd .rrow > :first-child { display: block; text-align: left; padding-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #rankMkp .prd .lista { max-height: 620px; overflow: auto; }
+  #rankMkp .rrow.sel { background: var(--accent-soft); border-radius: 6px; }
+  #rankMkp .prd h2 .quem { color: var(--text-2); font-weight: 400; font-size: .95rem; }
   .skufil { display: inline-flex; gap: 4px; margin-left: auto; }
   .skufil button { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; font-size: .8rem; cursor: pointer; }
   .skufil button.on { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
@@ -236,7 +247,16 @@
   body.tv-det .rrow { padding: 3px 4px; }
   body.tv-det .grid3 .panel { padding: 10px 14px; }
   body.tv-det .grid3 td, body.tv-det .grid3 th { padding: 3px 6px; }
-  body.tv-det:not([data-pag="4"]) #secSku { display: none; }
+  body.tv-det:not([data-pag="4"]) #secSku, body.tv-det:not([data-pag="5"]) #secMkp { display: none; }
+  body.tv-det[data-pag="5"] .cards, body.tv-det[data-pag="5"] .strip, body.tv-det[data-pag="5"] #rank,
+  body.tv-det[data-pag="5"] .grid3, body.tv-det[data-pag="5"] #extras, body.tv-det[data-pag="5"] #extras2 { display: none; }
+  body.tv-det[data-pag="5"] .rrow { padding: 12px 4px; font-size: 1.05rem; }
+  body.tv-det[data-pag="5"] .rk { padding: 14px 16px 8px; }
+  body.tv-det[data-pag="5"] .rk-tot strong { font-size: 3rem; }
+  body.tv-det[data-pag="5"] .mbar { height: 16px; }
+  body.tv-det[data-pag="5"] .rk h2 { font-size: 1.4rem; }
+  body.tv-det[data-pag="5"] #rankMkp .prd .lista { max-height: none; overflow: hidden; }
+  body.tv-det[data-pag="5"] .skufil { display: none; }
   body.tv-det[data-pag="4"] .cards, body.tv-det[data-pag="4"] .strip, body.tv-det[data-pag="4"] #rank,
   body.tv-det[data-pag="4"] .grid3, body.tv-det[data-pag="4"] #extras, body.tv-det[data-pag="4"] #extras2 { display: none; }
   body.tv-det[data-pag="4"] .rrow { padding: 12px 4px; font-size: 1.05rem; }
@@ -295,7 +315,7 @@
     #rankSku { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 900px) {
-    .cards, .grid2, .rank, #rank2, #rank3, #rankSku { grid-template-columns: 1fr; }
+    .cards, .grid2, .rank, #rank2, #rank3, #rankSku, #rankMkp { grid-template-columns: 1fr; }
     .strip { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 700px) {
@@ -308,6 +328,11 @@
     #rankSku .rrow { grid-template-columns: 2rem 1fr 1fr; }
     #rankSku .rrow .nm { grid-column: 2 / -1; }
     #rankSku .rrow .p { grid-column: 2; }
+    #rankMkp .rkm .rrow { grid-template-columns: 2rem 1fr 1fr 1fr; }
+    #rankMkp .rkm .rrow .nm { grid-column: 2 / -1; }
+    #rankMkp .rkm .rrow .p { grid-column: 2; }
+    #rankMkp .prd .rrow { grid-template-columns: repeat(3, 1fr); }
+    #rankMkp .prd .rrow > :first-child { grid-column: 1 / -1; }
     #rankSku .rk.semv .rrow { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 10px; }
     #rankSku .rk.semv .rrow > :first-child { grid-column: auto; }
     .rrow .bw { display: none; }
@@ -439,6 +464,11 @@
     <div class="rank" id="rankSku"></div>
   </section>
 
+  <section id="secMkp">
+    <div class="extras-tit"><h2>Venda MKP do dia</h2><span class="muted" id="mkpInfo"></span></div>
+    <div class="rank" id="rankMkp"></div>
+  </section>
+
   <section class="grid3">
     <div class="panel"><h2>Faltas da próxima entrega <span class="muted" id="faltasQtd" style="font-weight:400"></span></h2><div id="faltas"></div></div>
   </section>
@@ -459,7 +489,7 @@
 <nav id="tvSel" aria-label="Escolher painel da TV">
   <div><span>Painel</span><button data-modo="resumo">Resumo</button><button data-modo="detalhe">Detalhe por vendedor</button></div>
   <div id="tvSelMesa"><span>Mesa</span></div>
-  <div id="tvSelTela"><span>Tela</span><button data-tela="alternar">Alternar a cada 30 s</button><button data-tela="principais">Fixa: metas principais</button><button data-tela="extras">Fixa: metas extras</button><button data-tela="teto">Fixa: metas em %</button><button data-tela="sku">Fixa: distribuição</button></div>
+  <div id="tvSelTela"><span>Tela</span><button data-tela="alternar">Alternar a cada 30 s</button><button data-tela="principais">Fixa: metas principais</button><button data-tela="extras">Fixa: metas extras</button><button data-tela="teto">Fixa: metas em %</button><button data-tela="sku">Fixa: distribuição</button><button data-tela="mkp">Fixa: venda MKP</button></div>
 </nav>
 
 <div id="det" role="dialog" aria-modal="true">
@@ -527,7 +557,7 @@ let D = null, aba = "GERAL", vendSel = "", pagina = 1;
 // ?tv ou ?tv=resumo -> resumo fixo; ?tv=detalhe -> painel com vendedores. &mesa=geral|a|b|rodizio
 const TV_MODO = (params.get("tv") || "").toLowerCase() === "detalhe" ? "detalhe" : "resumo";
 // detalhe: &tela=principais|extras deixa a tela parada; sem o parâmetro alterna a cada 30 s
-const TV_TELA = { principais: 1, extras: 2, teto: 3, sku: 4 }[(params.get("tela") || "").toLowerCase()] || 0;
+const TV_TELA = { principais: 1, extras: 2, teto: 3, sku: 4, mkp: 5 }[(params.get("tela") || "").toLowerCase()] || 0;
 
 /* ---------------- formatação ---------------- */
 const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
@@ -671,6 +701,74 @@ function renderSku(vs) {
   if (!TV) el.querySelectorAll(".rrow.click").forEach(e => e.onclick = () => abrirVendedor(+e.dataset.s));
 }
 
+/* ---------------- venda MKP do dia ---------------- */
+let mkpSel = null, mkpOrdem = "rs";
+/* MKP (Red Bull incluso) vendido para a próxima entrega: por setor e por produto */
+function vendaMkp(vs) {
+  const setores = new Set(vs.map(v => v.setor)), por = new Map(), prod = new Map();
+  for (const i of D.itens) {
+    if (!setores.has(i.setor) || !CAT_MKP.has(i.categoria)) continue;
+    const s = por.get(i.setor) || { rs: 0, qtd: 0, skus: new Set() };
+    s.rs += i.rs; s.qtd += i.qtd; s.skus.add(i.cod ?? i.produto); por.set(i.setor, s);
+    const k = i.cod ?? i.produto, p = prod.get(k) || { cod: i.cod, produto: i.produto, qtd: 0, rs: 0, setores: new Set() };
+    p.qtd += i.qtd; p.rs += i.rs; p.setores.add(i.setor); prod.set(k, p);
+  }
+  const soma = c => [...por.values()].reduce((a, s) => a + s[c], 0);
+  return { por, rs: soma("rs"), qtd: soma("qtd"), skus: prod.size,
+           produtos: [...prod.values()].sort((a, b) => mkpOrdem === "qtd" ? b.qtd - a.qtd || b.rs - a.rs : b.rs - a.rs) };
+}
+const fQtd = q => nf0.format(q);
+
+function renderMkp(vs) {
+  const eq = daEquipe(vs);
+  if (mkpSel && !eq.some(v => v.setor === mkpSel)) mkpSel = null;
+  const tot = vendaMkp(eq);
+  document.getElementById("mkpInfo").textContent = "MKP vendido para a próxima entrega (Red Bull incluso)" +
+    (TV ? "" : " · clique num vendedor para ver os produtos dele");
+  const doSetor = st => tot.por.get(st) || { rs: 0, qtd: 0, skus: new Set() };
+  const ord = eq.map(v => ({ v, x: doSetor(v.setor) })).sort((a, b) => b.x.rs - a.x.rs);
+  const maior = Math.max(...ord.map(o => o.x.rs), 1);
+  const linha = (pos, nome, x, cls, attrs = "") => `<div class="rrow ${cls}" ${attrs}><span class="pos">${pos}</span><span class="nm">${nome}</span>
+    <span class="bw"><span class="mbar"><i style="width:${Math.min(x.rs / maior, 1) * 100}%;background:var(--k-mkp)"></i></span></span>
+    <span class="p" data-l="R$">${fRS(x.rs)}</span><span class="v" data-l="Qtd">${fQtd(x.qtd)}</span><span class="v" data-l="SKUs">${x.skus.size ?? x.skus}</span></div>`;
+  let h = `<article class="rk rkm" style="--k:var(--k-mkp)"><h2><i class="dot"></i>Ranking por setor <small>R$ de MKP no dia</small></h2>
+    <div class="rk-tot"><strong>${fRS(tot.rs)}</strong><span class="sec">${fQtd(tot.qtd)} unidades · ${tot.skus} SKUs</span></div>
+    <div class="cab"><span>#</span><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span><span>Venda</span><span>R$</span><span>Qtd</span><span>SKUs</span></div>`;
+  if (!vendSel) {
+    const mesas = [...new Set(eq.map(v => v.mesa))].filter(m => D.mesas[m]);
+    for (const m of mesas) {
+      const x = vendaMkp(eq.filter(v => v.mesa === m));
+      h += linha("", `${esc(nomeMesa(m))} <small>${esc(D.mesas[m].gerente)}</small>`, { rs: x.rs, qtd: x.qtd, skus: x.skus }, "mesa");
+    }
+    if (mesas.length) h += `<div class="sep"></div>`;
+  }
+  h += ord.map((o, k) => linha(`${k + 1}º`, `<small>${o.v.setor}</small>${esc(o.v.nome)}`, o.x,
+                              `${TV ? "" : "click"}${o.v.setor === mkpSel ? " sel" : ""}`, `data-s="${o.v.setor}" title="${esc(o.v.nome)} · ${esc(o.v.mesa)}"`)).join("");
+  h += `</article>`;
+
+  // produtos
+  const sel = mkpSel ? eq.find(v => v.setor === mkpSel) : null;
+  const ps = (sel ? vendaMkp([sel]) : tot).produtos, lim = TV ? 16 : ps.length;
+  h += `<article class="rk prd" style="--k:var(--k-mkp)"><h2><i class="dot"></i>Produtos MKP vendidos
+      ${sel ? `<span class="quem">· ${sel.setor} ${esc(sel.nome)}</span>` : ""}
+      <span class="skufil">${sel ? `<button data-mk="todos">Ver todos</button>` : ""}<button data-ord="rs" class="${mkpOrdem === "rs" ? "on" : ""}">Por R$</button><button data-ord="qtd" class="${mkpOrdem === "qtd" ? "on" : ""}">Por qtd</button></span></h2>
+    <div class="rk-tot"><strong>${ps.length}</strong><span class="sec">produto${ps.length === 1 ? "" : "s"} de MKP vendido${ps.length === 1 ? "" : "s"}${sel ? " por este vendedor" : ""}</span></div>
+    <div class="cab"><span>Produto</span><span>Qtd</span><span>R$</span><span>Setores</span></div><div class="lista">` +
+    (ps.length ? ps.slice(0, lim).map(p => `<div class="rrow"><span title="${esc(p.produto)}${p.cod != null ? " · " + p.cod : ""}">${p.cod != null ? `<small class="muted">${p.cod}</small> ` : ""}${esc(p.produto)}</span>
+      <span class="p" data-l="Qtd">${fQtd(p.qtd)}</span><span class="v" data-l="R$">${fRS(p.rs)}</span><span class="v" data-l="Setores">${p.setores.size}</span></div>`).join("")
+               : `<div class="vazio">Nenhum MKP vendido para a próxima entrega.</div>`) +
+    (ps.length > lim ? `<div class="vazio" style="margin-top:6px">+ ${ps.length - lim} produto(s)</div>` : "") + `</div></article>`;
+
+  const el = document.getElementById("rankMkp");
+  el.innerHTML = h;
+  el.querySelectorAll("[data-ord]").forEach(b => b.onclick = () => { mkpOrdem = b.dataset.ord; renderMkp(vs); });
+  el.querySelectorAll("[data-mk]").forEach(b => b.onclick = () => { mkpSel = null; renderMkp(vs); });
+  if (!TV) el.querySelectorAll(".rkm .rrow.click").forEach(e => e.onclick = () => {
+    mkpSel = mkpSel === +e.dataset.s ? null : +e.dataset.s; renderMkp(vs);
+    if (mkpSel && innerWidth <= 900) document.querySelector("#rankMkp .prd").scrollIntoView();
+  });
+}
+
 /* ---------------- agregação ---------------- */
 function vendedoresDaAba() {
   return D.vendedores.filter(v => (aba === "GERAL" || v.mesa === aba) && (!vendSel || String(v.setor) === vendSel));
@@ -755,6 +853,7 @@ function render() {
   renderRank("rank2", vs, EXTRAS, true);
   renderRank("rank3", vs, INVERSOS, true);
   renderSku(vs);
+  renderMkp(vs);
   renderFaltas(fs);
 }
 
@@ -987,7 +1086,7 @@ function blocoTeto(n, x, mesa, mesas) {
     <div class="tvmesas${mesa === "GERAL" ? "" : " empilhado"}">${rodape}</div></article>`;
 }
 
-/* Detalhe por vendedor: cada mesa tem 4 telas (metas principais, extras, metas em % e distribuição). */
+/* Detalhe por vendedor: cada mesa tem 5 telas (metas principais, extras, metas em %, distribuição e venda MKP). */
 function irTela(t) {
   aba = t[0]; pagina = t[1];
   document.body.dataset.pag = pagina;
@@ -1012,7 +1111,7 @@ function montarSeletor(mesa) {
   boxMesa.innerHTML = `<span>Mesa</span>` + opcoes.map(m =>
     `<button data-mesa="${esc(param(m))}" class="${m === mesa ? "on" : ""}">${esc(nomeMesa(m))}</button>`).join("");
   sel.querySelectorAll("[data-modo]").forEach(b => b.classList.toggle("on", b.dataset.modo === TV_MODO));
-  const telaAtual = ["alternar", "principais", "extras", "teto", "sku"][TV_TELA];
+  const telaAtual = ["alternar", "principais", "extras", "teto", "sku", "mkp"][TV_TELA];
   sel.querySelectorAll("[data-tela]").forEach(b => b.classList.toggle("on", b.dataset.tela === telaAtual));
   document.getElementById("tvSelTela").style.display = TV_MODO === "detalhe" ? "" : "none";
   sel.onclick = e => {
@@ -1055,7 +1154,7 @@ function modoTv() {
     return;
   }
   const mesas = mesa === "RODIZIO" ? ["GERAL", ...Object.keys(D.mesas)] : [mesa];
-  const telas = mesas.flatMap(a => TV_TELA ? [[a, TV_TELA]] : [[a, 1], [a, 2], [a, 3], [a, 4]]);
+  const telas = mesas.flatMap(a => TV_TELA ? [[a, TV_TELA]] : [[a, 1], [a, 2], [a, 3], [a, 4], [a, 5]]);
   let i = 0, t0 = Date.now();
   irTela(telas[0]);
   const prog = document.getElementById("tvProg");
@@ -1178,7 +1277,9 @@ function relMesa(m) {
     <h2>Resultado das metas</h2>${tabelaMetas(somarKpis(vs))}
     <h2>Venda da próxima entrega</h2>${blocoDia(somarDia(vs), (D.faltas || []).filter(f => setores.has(f.setor)))}
     <h2>Vendedores (ordenados por % de Cerveja)</h2>${tabVend}
-    <h2>Distribuição de SKUs (ranking)</h2>${tabelaSku(vs)}${listaSemVenda(vs)}${rodRel()}</section>`;
+    <h2>Distribuição de SKUs (ranking)</h2>${tabelaSku(vs)}
+    <h2>Venda MKP do dia (ranking por setor)</h2>${tabelaMkp(vs)}${produtosMkp(vs, "Produtos MKP vendidos")}
+    ${listaSemVenda(vs)}${rodRel()}</section>`;
 }
 
 function tabelaSku(vs) {
@@ -1190,6 +1291,21 @@ function tabelaSku(vs) {
       <td><b>${o.k.mkp}</b></td><td>${pctLib(o.k.mkp, lib && lib.mkp)}</td></tr>`).join("") +
     `<tr class="tot"><td></td><td>Total${lib ? ` (liberados: ${lib.total} · MKP ${lib.mkp})` : ""}</td><td><b>${g.total}</b></td><td>${pctLib(g.total, lib && lib.total)}</td>
       <td><b>${g.mkp}</b></td><td>${pctLib(g.mkp, lib && lib.mkp)}</td></tr></tbody></table>`;
+}
+function tabelaMkp(vs) {
+  const eq = daEquipe(vs), tot = vendaMkp(eq);
+  const ord = eq.map(v => ({ v, x: tot.por.get(v.setor) || { rs: 0, qtd: 0, skus: new Set() } })).sort((a, b) => b.x.rs - a.x.rs);
+  return `<table class="tsku"><thead><tr><th>#</th><th>Vendedor</th><th>R$ MKP</th><th>Qtd</th><th>SKUs</th></tr></thead><tbody>` +
+    ord.map((o, i) => `<tr><td>${i + 1}º</td><td class="nome">${o.v.setor} · ${esc(o.v.nome)}</td><td><b>${fRS(o.x.rs)}</b></td><td>${fQtd(o.x.qtd)}</td><td>${o.x.skus.size}</td></tr>`).join("") +
+    `<tr class="tot"><td></td><td>Total</td><td><b>${fRS(tot.rs)}</b></td><td>${fQtd(tot.qtd)}</td><td>${tot.skus}</td></tr></tbody></table>`;
+}
+function produtosMkp(vs, titulo) {
+  const ps = vendaMkp(daEquipe(vs)).produtos;
+  return `<h2>${titulo} (${ps.length})</h2>` + (ps.length
+    ? `<table class="tsku"><thead><tr><th>Produto</th><th>Qtd</th><th>R$</th><th>Setores</th></tr></thead><tbody>` +
+      ps.map(p => `<tr><td class="nome">${esc(p.produto)} <span class="s">${p.cod ?? ""}</span></td><td><b>${fQtd(p.qtd)}</b></td><td>${fRS(p.rs)}</td><td>${p.setores.size}</td></tr>`).join("") +
+      `</tbody></table>`
+    : `<p>Nenhum MKP vendido para a próxima entrega.</p>`);
 }
 function listaSemVenda(vs) {
   if (!liberados()) return "";
@@ -1207,6 +1323,7 @@ function relVendedor(v, comClientes) {
   { const k = skuDe([v]), lib = liberados();
     h += `<h2>Distribuição de SKUs</h2><p class="sku-l">${k.total} SKUs${lib ? ` de ${lib.total} liberados (${pctLib(k.total, lib.total)})` : ""} ·
       MKP ${k.mkp}${lib ? ` de ${lib.mkp} (${pctLib(k.mkp, lib.mkp)})` : ""}</p>`; }
+  h += produtosMkp([v], "Produtos MKP vendidos no dia");
   if (comClientes) {
     const cs = D.clientes.filter(c => c.setor === v.setor).sort((a, b) => b.rs - a.rs);
     h += `<h2>Clientes da próxima entrega (${cs.length})</h2>` + (cs.length

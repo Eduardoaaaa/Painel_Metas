@@ -197,6 +197,22 @@ def distribuicao(itens: pd.DataFrame, liberados: set | None = None) -> dict:
             "mkp": int(it.loc[it["categoria"].isin(CATEGORIAS_MKP), "cod_produto"].nunique())}
 
 
+def venda_mkp(itens: pd.DataFrame) -> dict:
+    """Venda do dia de MKP (Red Bull incluso): ranking de setores por R$ e produtos com quantidade."""
+    m = itens[itens["categoria"].isin(CATEGORIAS_MKP)]
+    if not len(m):
+        return {"setores": [], "produtos": []}
+    s = m.groupby("cod_setor", as_index=False).agg(rs=("valor_liquido_item", "sum"), qtd=("quant_venda", "sum"),
+                                                   skus=("cod_produto", "nunique"))
+    p = m.groupby(["cod_produto", "desc_produto"], as_index=False).agg(
+        qtd=("quant_venda", "sum"), rs=("valor_liquido_item", "sum"), setores=("cod_setor", "nunique"))
+    return {"setores": [{"setor": int(r.cod_setor), "rs": float(r.rs), "qtd": float(r.qtd), "skus": int(r.skus)}
+                        for r in s.sort_values("rs", ascending=False).itertuples(index=False)],
+            "produtos": [{"cod": int(r.cod_produto), "produto": r.desc_produto, "qtd": float(r.qtd), "rs": float(r.rs),
+                          "setores": int(r.setores)}
+                         for r in p.sort_values("rs", ascending=False).itertuples(index=False)]}
+
+
 def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFrame,
                  equipe: pd.DataFrame, dias: list[date], atualizado_em: datetime,
                  p2: pd.DataFrame | None = None, gv: pd.DataFrame | None = None,
