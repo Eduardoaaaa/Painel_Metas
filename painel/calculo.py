@@ -195,10 +195,12 @@ def _categoria_produto(produtos: pd.DataFrame) -> dict:
 
 
 def distribuicao(itens: pd.DataFrame, liberados: set | None = None) -> dict:
-    """SKUs diferentes vendidos (total e só MKP). Com estoque, conta só os produtos liberados."""
+    """SKUs diferentes vendidos: total (sem os produtos MKP, que têm a distribuição própria) e só MKP.
+    Com estoque, conta só os produtos liberados."""
     it = itens if liberados is None else itens[itens["cod_produto"].isin(liberados)]
-    return {"total": int(it["cod_produto"].nunique()),
-            "mkp": int(it.loc[it["categoria"].isin(CATEGORIAS_MKP), "cod_produto"].nunique())}
+    e_mkp = it["categoria"].isin(CATEGORIAS_MKP)
+    return {"total": int(it.loc[~e_mkp, "cod_produto"].nunique()),
+            "mkp": int(it.loc[e_mkp, "cod_produto"].nunique())}
 
 
 def venda_mkp(itens: pd.DataFrame) -> dict:

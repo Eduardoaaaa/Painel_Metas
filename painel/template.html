@@ -715,17 +715,20 @@ let skuFiltro = "todos";
 const estoque = () => (D.estoque || []);
 function liberados() {
   const e = estoque();
-  return e.length ? { set: new Set(e.map(x => x.cod)), total: e.length, mkp: e.filter(x => CAT_MKP.has(x.categoria)).length } : null;
+  if (!e.length) return null;
+  const mkp = e.filter(x => CAT_MKP.has(x.categoria)).length;
+  return { set: new Set(e.map(x => x.cod)), total: e.length - mkp, mkp };   // total = liberados sem MKP
 }
-/* SKUs diferentes vendidos por um grupo de vendedores (só os liberados no estoque, quando há estoque) */
+/* SKUs diferentes vendidos por um grupo de vendedores (só os liberados no estoque, quando há estoque).
+   total = sem os produtos MKP (eles têm a distribuição MKP); vendidos = tudo, para a lista sem venda */
 function skuDe(vs) {
-  const setores = new Set(vs.map(v => v.setor)), lib = liberados(), tot = new Set(), mkp = new Set();
+  const setores = new Set(vs.map(v => v.setor)), lib = liberados(), tot = new Set(), mkp = new Set(), vend = new Set();
   for (const i of D.itens) {
     if (!setores.has(i.setor) || i.cod == null || (lib && !lib.set.has(i.cod))) continue;
-    tot.add(i.cod);
-    if (CAT_MKP.has(i.categoria)) mkp.add(i.cod);
+    vend.add(i.cod);
+    (CAT_MKP.has(i.categoria) ? mkp : tot).add(i.cod);
   }
-  return { total: tot.size, mkp: mkp.size, vendidos: tot };
+  return { total: tot.size, mkp: mkp.size, vendidos: vend };
 }
 const daEquipe = vs => { const t = vs.filter(v => D.mesas[v.mesa]); return t.length ? t : vs; };
 const pctLib = (n, de) => de ? fPct(n / de) : "—";
@@ -739,7 +742,7 @@ function semVenda(vs, soMkp) {
 function renderSku(vs) {
   const lib = liberados(), eq = daEquipe(vs), geral = skuDe(eq);
   document.getElementById("skuInfo").textContent = lib
-    ? `Produtos diferentes vendidos para a próxima entrega · estoque do dia: ${lib.total} SKUs liberados (${lib.mkp} de MKP, sem Red Bull)${TV ? "" : " · clique num vendedor para ver os produtos"}`
+    ? `Produtos diferentes vendidos para a próxima entrega · estoque do dia: ${lib.total + lib.mkp} SKUs liberados (${lib.total} na distribuição total, sem MKP · ${lib.mkp} de MKP, sem Red Bull)${TV ? "" : " · clique num vendedor para ver os produtos"}`
     : "Produtos diferentes vendidos para a próxima entrega · sem o estoque_dia.csv: sem % e sem a lista de produtos sem venda";
   const mesas = vendSel ? [] : [...new Set(eq.map(v => v.mesa))].filter(m => D.mesas[m]);
   const quadro = (chave, titulo, cor, de) => {
@@ -763,7 +766,7 @@ function renderSku(vs) {
                                  `data-s="${o.v.setor}" title="${esc(o.v.nome)} · ${esc(o.v.mesa)}"`)).join("");
     return h + `</article>`;
   };
-  let h = quadro("total", "Distribuição total", "sku", lib && lib.total) + quadro("mkp", "Distribuição MKP", "mkp", lib && lib.mkp);
+  let h = quadro("total", "Distribuição total (sem MKP)", "sku", lib && lib.total) + quadro("mkp", "Distribuição MKP", "mkp", lib && lib.mkp);
   // produtos em estoque sem venda
   h += `<article class="rk semv" style="--k:var(--k-sem)"><h2><i class="dot"></i>Em estoque sem venda
     <span class="skufil"><button data-f="todos" class="${skuFiltro === "todos" ? "on" : ""}">Todos</button><button data-f="mkp" class="${skuFiltro === "mkp" ? "on" : ""}">Só MKP</button></span></h2>`;
@@ -793,10 +796,10 @@ function abrirSkuVendedor(setor, filtro) {
     const p = prod.get(i.cod) || { cod: i.cod, produto: i.produto, categoria: i.categoria, qtd: 0, rs: 0, clientes: new Set() };
     p.qtd += i.qtd; p.rs += i.rs; p.clientes.add(i.cliente); prod.set(i.cod, p);
   }
-  const todos = [...prod.values()], mkp = todos.filter(p => CAT_MKP.has(p.categoria));
+  const todos = [...prod.values()].filter(p => !CAT_MKP.has(p.categoria)), mkp = [...prod.values()].filter(p => CAT_MKP.has(p.categoria));
   const lista = (filtro === "mkp" ? mkp : todos).sort((a, b) => ordemCat(a) - ordemCat(b) || b.qtd - a.qtd);
   const corpo = `<div class="skufil" style="margin:0 0 10px">
-      <button data-f="todos" class="${filtro === "todos" ? "on" : ""}">Distribuição total (${todos.length})</button>
+      <button data-f="todos" class="${filtro === "todos" ? "on" : ""}">Distribuição total, sem MKP (${todos.length})</button>
       <button data-f="mkp" class="${filtro === "mkp" ? "on" : ""}">Distribuição MKP (${mkp.length})</button></div>` +
     (lista.length ? `<table class="resp"><thead><tr><th>Produto</th><th>Tipo</th><th>Qtd</th><th>R$</th><th>Clientes</th></tr></thead><tbody>` +
       lista.map(p => `<tr><td>${esc(p.produto)} <span class="muted">${p.cod}</span></td><td data-l="Tipo">${esc(p.categoria || "Sem tipo")}</td>
@@ -992,7 +995,7 @@ function renderCards(k) {
 /* tile "SKUs no dia": total / liberados e MKP */
 function tileSku(vs) {
   const k = skuDe(daEquipe(vs)), lib = liberados();
-  return [`SKUs no dia${lib ? ` (de ${lib.total})` : ""}`, `<span style="white-space:nowrap">${k.total}<small> · MKP ${k.mkp}</small></span>`];
+  return [`SKUs no dia${lib ? ` (de ${lib.total} · sem MKP)` : ""}`, `<span style="white-space:nowrap">${k.total}<small> · MKP ${k.mkp}</small></span>`];
 }
 function renderStrip(d, fs, vs) {
   const frs = fs.reduce((a, f) => a + f.rs, 0);
@@ -1400,7 +1403,7 @@ function tabelaSku(vs) {
   return `<table class="tsku"><thead><tr><th>#</th><th>Vendedor</th><th>SKUs total</th><th>% do estoque</th><th>SKUs MKP</th><th>% do MKP</th></tr></thead><tbody>` +
     ord.map((o, i) => `<tr><td>${i + 1}º</td><td class="nome">${o.v.setor} · ${esc(o.v.nome)}</td><td><b>${o.k.total}</b></td><td>${pctLib(o.k.total, lib && lib.total)}</td>
       <td><b>${o.k.mkp}</b></td><td>${pctLib(o.k.mkp, lib && lib.mkp)}</td></tr>`).join("") +
-    `<tr class="tot"><td></td><td>Total${lib ? ` (liberados: ${lib.total} · MKP ${lib.mkp})` : ""}</td><td><b>${g.total}</b></td><td>${pctLib(g.total, lib && lib.total)}</td>
+    `<tr class="tot"><td></td><td>Total${lib ? ` (liberados sem MKP: ${lib.total} · MKP ${lib.mkp})` : ""}</td><td><b>${g.total}</b></td><td>${pctLib(g.total, lib && lib.total)}</td>
       <td><b>${g.mkp}</b></td><td>${pctLib(g.mkp, lib && lib.mkp)}</td></tr></tbody></table>`;
 }
 function tabelaMkp(vs) {
@@ -1432,7 +1435,7 @@ function relVendedor(v, comClientes) {
     <h2>Resultado das metas</h2>${tabelaMetas(v.kpis)}
     <h2>Venda da próxima entrega</h2>${blocoDia(v.dia, fs)}`;
   { const k = skuDe([v]), lib = liberados();
-    h += `<h2>Distribuição de SKUs</h2><p class="sku-l">${k.total} SKUs${lib ? ` de ${lib.total} liberados (${pctLib(k.total, lib.total)})` : ""} ·
+    h += `<h2>Distribuição de SKUs</h2><p class="sku-l">${k.total} SKUs sem MKP${lib ? ` de ${lib.total} liberados (${pctLib(k.total, lib.total)})` : ""} ·
       MKP ${k.mkp}${lib ? ` de ${lib.mkp} (${pctLib(k.mkp, lib.mkp)})` : ""}</p>`; }
   h += produtosMkp([v], "Produtos MKP vendidos no dia");
   if (comClientes) {

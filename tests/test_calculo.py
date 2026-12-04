@@ -323,9 +323,10 @@ def test_distribuicao_de_skus_total_e_mkp():
                             item(setor=201, produto=2)),
                      PRODUTOS, METAS, EQUIPE, DIAS_NOV, datetime(2026, 11, 26), estoque=ESTOQUE)
     ana = next(x for x in d["vendedores"] if x["setor"] == 101)
-    assert ana["sku"] == {"total": 3, "mkp": 1}  # Skol, Ypê e Red Bull; no MKP só Ypê (Red Bull fora)
+    # total sem MKP: Skol e Red Bull (Red Bull não é MKP puro); no MKP só Ypê
+    assert ana["sku"] == {"total": 2, "mkp": 1}
     assert d["mesas"]["MESA B"]["sku"] == {"total": 1, "mkp": 0}
-    assert d["sku"] == {"total": 4, "mkp": 1}
+    assert d["sku"] == {"total": 3, "mkp": 1}
     assert d["kpis"]["MKP"]["dia"] == 200.0  # na meta de faturamento MKP o Red Bull continua (Ypê + Red Bull)
     est = {e["cod"]: e for e in d["estoque"]}
     assert est[3]["categoria"] == "MKP" and est[6]["categoria"] is None

@@ -150,7 +150,7 @@ def main() -> None:
         n_mkp = sum(1 for e in est if e["categoria"] == "MKP")  # sem Red Bull
         vendidos = {i["cod"] for i in dados["itens"]}
         sem = sum(1 for e in est if e["saldo"] > 0 and e["cod"] not in vendidos)
-        print(f"  SKUs: {sku['total']} de {len(est)} liberados | MKP {sku['mkp']} de {n_mkp} | "
+        print(f"  SKUs (sem MKP): {sku['total']} de {len(est) - n_mkp} liberados | MKP {sku['mkp']} de {n_mkp} | "
               f"{sem} em estoque sem venda")
     mkp = venda_mkp(itens_do_dia(vendas, produtos, p2))
     nomes = {v["setor"]: v["nome"] for v in dados["vendedores"]}

@@ -55,14 +55,14 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
 - Entram só itens de **VENDA**. Trocas, bonificações e remessas ficam fora. Pedidos **cancelados** e **rejeitados** também ficam fora.
 - Só conta a **próxima data de entrega** da base (a menor). Pedidos agendados para datas seguintes não entram.
 - **Projetado = REAL (metas.xlsx) + venda do dia**. % = Projetado ÷ Meta. Falta = Meta − Projetado.
-- **Red Bull** (tipo "NAB e Mkp") conta em NAB (HL) **e** na meta de MKP (R$), mas **não** entra na distribuição MKP nem na venda MKP do dia.
+- **Red Bull** (tipo "NAB e Mkp") conta em NAB (HL) **e** na meta de MKP (R$), mas **não** entra na distribuição MKP nem na venda MKP do dia (na distribuição ele conta no total).
 - **Pedidos bloqueados** contam na venda do dia, mas aparecem em "Pedidos em risco".
 - **Itens em FALTA** (Situação atend. item) saem da venda do dia e aparecem em "Faltas da próxima entrega".
 - **Pontos Force:** mostra só o REAL da planilha, sem somar a venda do dia.
 - **Devolução e Contas a receber:** só o REAL da planilha, em %. A meta é um **teto** (quanto menor, melhor): bate quem fica abaixo dele. Mostra folga ou excesso em pontos percentuais e o prêmio (coluna GANHOU?). O total da mesa é a meta do gerente (GV); o geral mostra quantos vendedores ficaram dentro.
 - **Cobertura Match:** só o REAL da planilha, em %. Aqui quanto **maior**, melhor: bate quem chega na meta (90%). Mostra quanto falta em pontos percentuais. Total da mesa = linha do GV.
 - **Volume HE:** em HL. A venda do dia dos produtos marcados com `HE` na coluna **HE ?** da `base_produtos.xlsx` soma no REAL (e continua contando em Cerveja).
-- **Distribuição de SKUs:** produtos diferentes vendidos por vendedor para a próxima entrega (sem cancelados e sem faltas), no total e só MKP (sem Red Bull), com % sobre os liberados no `estoque_dia.csv`. Ranking do maior para o menor; clique no vendedor para ver os produtos que ele vendeu (total e MKP). **Em estoque sem venda:** produtos do estoque com saldo que ninguém do filtro (geral, mesa ou vendedor) vendeu.
+- **Distribuição de SKUs:** produtos diferentes vendidos por vendedor para a próxima entrega (sem cancelados e sem faltas), no total **sem os produtos MKP** (Cerveja, NAB e Red Bull) e só MKP (sem Red Bull), cada um com % sobre os seus liberados no `estoque_dia.csv`. Ranking do maior para o menor; clique no vendedor para ver os produtos que ele vendeu (total e MKP). **Em estoque sem venda:** produtos do estoque com saldo que ninguém do filtro (geral, mesa ou vendedor) vendeu.
 - **Venda MKP do dia:** ranking dos setores pelo R$ de MKP vendido para a próxima entrega (sem Red Bull), com quantidade e SKUs, e a lista de produtos MKP vendidos com quantidade, R$ e quantos setores venderam. Clique num vendedor para ver só os produtos dele; ordene por R$ ou por quantidade.
 - **Meta em branco** na planilha aparece como "Sem meta".
 - **NAB Zero P2 e Pepsi P2:** em HL. A venda do dia dos produtos do `volume_P2.xlsx` soma no REAL. A falta aparece em pacotes (1 pacote = 0,12 HL, arredondado para cima) ou como "✓ bateu".
