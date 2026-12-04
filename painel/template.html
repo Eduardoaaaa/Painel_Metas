@@ -411,6 +411,17 @@
   #rel .dia div { border: 1px solid #c9c9c9; border-radius: 4px; padding: 5px 8px; font-size: 8pt; color: #555; }
   #rel .dia strong { display: block; font-size: 11pt; color: #111; }
   #rel .rod { margin-top: 10px; font-size: 7.5pt; color: #666; }
+  /* perfis de acesso */
+  #usuario { display: none; }
+  body.multi #usuario { display: block; }
+  body.perfil-vendedor #tabs, body.perfil-vendedor #fVend, body.perfil-vendedor #btTv,
+  body.perfil-gerente #tabs, body.perfil-mkp #btTv { display: none; }
+  body.perfil-vendedor #fExp label.op:first-of-type { display: none; }
+  body.perfil-mkp #extras, body.perfil-mkp #extras2, body.perfil-mkp #strip,
+  body.perfil-mkp #rankSku > article:first-child, body.perfil-mkp #rankSku .semv .skufil,
+  body.perfil-mkp #detCorpo .skufil button[data-f="todos"] { display: none; }
+  body.perfil-mkp #rankSku { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 900px) { body.perfil-mkp #rankSku { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -418,7 +429,8 @@
 <div id="login">
   <form id="fLogin" autocomplete="off">
     <h1>Resumo Ao Vivo</h1>
-    <div class="sec">Digite a senha para abrir o painel.</div>
+    <div class="sec" id="loginInfo">Digite a senha para abrir o painel.</div>
+    <input type="text" id="usuario" placeholder="Usuário" aria-label="Usuário" autocapitalize="none" autocorrect="off" spellcheck="false">
     <input type="password" id="senha" placeholder="Senha" autofocus aria-label="Senha">
     <label><input type="checkbox" id="lembrar"> Lembrar neste aparelho</label>
     <button type="submit" id="btEntrar">Entrar</button>
@@ -433,6 +445,7 @@
       <span>Próxima entrega: <b id="iEntrega">—</b></span>
       <span>Base atualizada: <b id="iAtual">—</b></span>
       <span>Ritmo esperado: <b id="iRitmo">—</b></span>
+      <span id="iUser"></span>
     </div>
     <div class="grow"></div>
     <div class="tabs" id="tabs" role="tablist"></div>
@@ -600,14 +613,82 @@ async function abrir(chave) {
 async function chaveLembrada() {
   try {
     const s = JSON.parse(localStorage.getItem(CHAVE_LS) || "null");
-    if (!s || s.salt !== PAYLOAD.salt) return null;
+    if (!s || s.salt !== PAYLOAD.salt || s.h) return null;
     return await crypto.subtle.importKey("jwk", s.jwk, { name: "AES-GCM" }, true, ["decrypt"]);
   } catch { return null; }
+}
+
+/* v2: um login por pessoa. A senha abre a chave do recorte que o perfil dela pode ver. */
+let PERFIL = null;   // { p: diretoria|gerente|vendedor|mkp|tv, n: nome }
+async function hashLogin(login) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${PAYLOAD.salt}|${login}`));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 24);
+}
+async function derivarUsuario(login, senha) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveKey"]);
+  const salt = new Uint8Array([...b64(PAYLOAD.salt), ...new TextEncoder().encode(login)]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: PAYLOAD.iter },
+    base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+}
+async function abrirUsuario(h, kek) {
+  const conta = PAYLOAD.usuarios[h];
+  if (!conta) throw new Error("usuário");
+  const seg = JSON.parse(new TextDecoder().decode(
+    await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(conta.iv) }, kek, b64(conta.ct))));
+  const chave = await crypto.subtle.importKey("raw", b64(seg.k), { name: "AES-GCM" }, false, ["decrypt"]);
+  const bloco = PAYLOAD.dados[conta.d];
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(bloco.iv) }, chave, b64(bloco.ct));
+  PERFIL = { p: seg.p, n: seg.n };
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function iniciarMulti() {
+  document.body.classList.add("multi");
+  document.getElementById("loginInfo").textContent = "Entre com seu usuário e senha.";
+  document.getElementById("usuario").focus();
+  try {
+    const s = JSON.parse(localStorage.getItem(CHAVE_LS) || "null");
+    if (s && s.h && s.salt === PAYLOAD.salt && PAYLOAD.usuarios[s.h]) {
+      const kek = await crypto.subtle.importKey("jwk", s.jwk, { name: "AES-GCM" }, true, ["decrypt"]);
+      return entrar(await abrirUsuario(s.h, kek));
+    }
+  } catch { localStorage.removeItem(CHAVE_LS); }
+  document.getElementById("fLogin").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const bt = document.getElementById("btEntrar"), erro = document.getElementById("erro");
+    const login = document.getElementById("usuario").value.trim().toLowerCase();
+    bt.disabled = true; bt.textContent = "Abrindo…"; erro.textContent = "";
+    try {
+      const h = await hashLogin(login);
+      if (!PAYLOAD.usuarios[h]) throw new Error("usuário");
+      const kek = await derivarUsuario(login, document.getElementById("senha").value);
+      const dados = await abrirUsuario(h, kek);
+      if (document.getElementById("lembrar").checked)
+        localStorage.setItem(CHAVE_LS, JSON.stringify({ salt: PAYLOAD.salt, h, jwk: await crypto.subtle.exportKey("jwk", kek) }));
+      entrar(dados);
+    } catch { erro.textContent = "Usuário ou senha incorretos."; }
+    bt.disabled = false; bt.textContent = "Entrar";
+  });
+}
+
+/* o que cada perfil vê na tela (os dados já chegam recortados do gerar.py) */
+function aplicarPerfil() {
+  const p = PERFIL ? PERFIL.p : "diretoria";
+  document.body.classList.add("perfil-" + p);
+  if (PERFIL) document.getElementById("iUser").innerHTML = `Usuário: <b>${esc(PERFIL.n)}</b>`;
+  if (p === "mkp") {
+    KPIS.splice(0, KPIS.length, "MKP"); TODOS.splice(0, TODOS.length, "MKP");
+    EXTRAS.length = 0; INVERSOS.length = 0; skuFiltro = "mkp";
+  }
+  if (p === "vendedor" && D.vendedores.length) {
+    vendSel = String(D.vendedores[0].setor);
+    document.querySelector("#fExp input[value=vend]").checked = true;
+  }
 }
 
 async function iniciar() {
   if (!PAYLOAD) { document.getElementById("erro").textContent = "Painel sem dados. Rode o gerar.py."; return; }
   if (TV) document.getElementById("lembrar").checked = true;
+  if (PAYLOAD.v === 2) return iniciarMulti();
   const k = await chaveLembrada();
   if (k) { try { return entrar(await abrir(k)); } catch { localStorage.removeItem(CHAVE_LS); } }
   document.getElementById("fLogin").addEventListener("submit", async ev => {
@@ -699,7 +780,8 @@ function renderSku(vs) {
   const el = document.getElementById("rankSku");
   el.innerHTML = h + `</article>`;
   el.querySelectorAll(".skufil button").forEach(b => b.onclick = () => { skuFiltro = b.dataset.f; renderSku(vs); });
-  if (!TV) el.querySelectorAll(".rrow.click").forEach(e => e.onclick = () => abrirSkuVendedor(+e.dataset.s, "todos"));
+  const filtroDet = PERFIL && PERFIL.p === "mkp" ? "mkp" : "todos";
+  if (!TV) el.querySelectorAll(".rrow.click").forEach(e => e.onclick = () => abrirSkuVendedor(+e.dataset.s, filtroDet));
 }
 
 /* Produtos que o vendedor distribuiu no dia (os mesmos que contam na distribuição): todos ou só MKP */
@@ -842,6 +924,7 @@ function somarDia(vs) {
 /* ---------------- render ---------------- */
 function entrar(dados) {
   D = dados;
+  aplicarPerfil();
   document.getElementById("login").style.display = "none";
   document.getElementById("app").style.display = "block";
   document.getElementById("iEntrega").textContent = fData(D.proxima_entrega);

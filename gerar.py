@@ -12,10 +12,11 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
-from painel.calculo import calendario_padrao, itens_do_dia, montar_dados, proxima_entrega, venda_mkp
-from painel.cripto import cifrar
+from painel.calculo import _categoria_produto, calendario_padrao, itens_do_dia, montar_dados, proxima_entrega, venda_mkp
+from painel.cripto import cifrar, pacote_usuarios
 from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_estoque, ler_metas, ler_metas_gv, ler_p2,
-                          ler_produtos, ler_vendas)
+                          ler_produtos, ler_usuarios, ler_vendas)
+from painel.perfis import escopo_do_usuario, recorte
 
 MARCADOR = "/*__PAYLOAD__*/null"
 # dados que não aparecem no painel: não vão para a página publicada
@@ -55,6 +56,33 @@ def fmt(v: float | None, unidade: str) -> str:
     return f"{v:,.1f} HL".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def pacote_multi(arq, salt, vendas, produtos, metas, equipe, dias, atualizado, p2, gv, estoque) -> dict:
+    """usuarios.xlsx: cada login abre só o recorte do seu perfil."""
+    try:
+        usuarios = ler_usuarios(arq)
+    except ValueError as e:
+        sys.exit(str(e))
+    if usuarios.empty:
+        sys.exit("usuarios.xlsx sem nenhum usuário.")
+    lista = [dict(r._asdict(), escopo=escopo_do_usuario(r.perfil, r.acesso)) for r in usuarios.itertuples(index=False)]
+    recortes = {}
+    for esc in dict.fromkeys(u["escopo"] for u in lista):
+        est = estoque
+        if esc == "mkp" and estoque is not None:
+            cat = _categoria_produto(produtos)
+            est = estoque[estoque["cod"].map(lambda c: cat.get(c) in ("MKP", "NAB e MKP"))]
+        try:
+            recortes[esc] = recorte(esc, vendas, produtos, metas, equipe, dias, atualizado, p2=p2, gv=gv, estoque=est)
+        except ValueError as e:
+            donos = ", ".join(u["login"] for u in lista if u["escopo"] == esc)
+            sys.exit(f"usuarios.xlsx ({donos}): {e}")
+    print(f"Acesso por usuário: {len(lista)} login(s), {len(recortes)} recorte(s)")
+    for u in lista:
+        fraca = "  ! senha curta (use 8+ caracteres)" if len(u["senha"]) < 8 else ""
+        print(f"  {u['login']:16} {u['perfil']:10} {u['escopo']}{fraca}")
+    return pacote_usuarios(recortes, lista, salt)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--pasta", default=".", help="pasta com as bases (padrão: atual)")
@@ -80,12 +108,17 @@ def main() -> None:
     atualizado = datetime.fromtimestamp(arq_vendas.stat().st_mtime)
 
     dados = montar_dados(vendas, produtos, metas, equipe, dias, atualizado, p2=p2, gv=gv, estoque=estoque)
-    senha = obter_senha(pasta)
     arq_salt = pasta / ".painel_salt"
     if not arq_salt.exists():
         arq_salt.write_bytes(os.urandom(16))
-    publico = {k: v for k, v in dados.items() if k not in FORA_DO_PAINEL}
-    payload = cifrar(publico, senha, salt=arq_salt.read_bytes())
+    arq_usuarios = pasta / "usuarios.xlsx"
+    if arq_usuarios.exists():
+        payload = pacote_multi(arq_usuarios, arq_salt.read_bytes(), vendas, produtos, metas, equipe, dias, atualizado,
+                               p2, gv, estoque)
+    else:
+        senha = obter_senha(pasta)
+        publico = {k: v for k, v in dados.items() if k not in FORA_DO_PAINEL}
+        payload = cifrar(publico, senha, salt=arq_salt.read_bytes())
 
     arq_avisos = pasta / "avisos.txt"
     linhas = [f"Avisos da base - gerado em {datetime.now():%d/%m/%Y %H:%M}",

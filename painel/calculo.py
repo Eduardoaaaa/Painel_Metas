@@ -96,8 +96,10 @@ def _classificar(df: pd.DataFrame, produtos: pd.DataFrame, p2: pd.DataFrame | No
     return m
 
 
-def itens_do_dia(vendas: pd.DataFrame, produtos: pd.DataFrame, p2: pd.DataFrame | None = None) -> pd.DataFrame:
-    prox = proxima_entrega(vendas)
+def itens_do_dia(vendas: pd.DataFrame, produtos: pd.DataFrame, p2: pd.DataFrame | None = None,
+                 prox: date | None = None) -> pd.DataFrame:
+    """prox: data da próxima entrega já conhecida (recortes por usuário usam a da base inteira)."""
+    prox = prox or proxima_entrega(vendas)
     v = _validas(vendas)
     v = v[v["data_entrega"] == prox] if prox else v.iloc[0:0]
     return _classificar(v, produtos, p2)
@@ -218,10 +220,10 @@ def venda_mkp(itens: pd.DataFrame) -> dict:
 def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFrame,
                  equipe: pd.DataFrame, dias: list[date], atualizado_em: datetime,
                  p2: pd.DataFrame | None = None, gv: pd.DataFrame | None = None,
-                 estoque: pd.DataFrame | None = None) -> dict:
+                 estoque: pd.DataFrame | None = None, prox: date | None = None) -> dict:
     avisos: list[str] = []
-    prox = proxima_entrega(vendas)
-    itens = itens_do_dia(vendas, produtos, p2)
+    prox = prox or proxima_entrega(vendas)
+    itens = itens_do_dia(vendas, produtos, p2, prox)
     if prox is None:
         avisos.append("Base sem pedidos para a próxima entrega: venda do dia considerada zero.")
         ref = max(dias) if dias else date.today()

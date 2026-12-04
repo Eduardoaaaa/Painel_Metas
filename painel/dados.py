@@ -251,6 +251,56 @@ def ler_equipe(caminho: str | Path) -> pd.DataFrame:
     return e[["setor", "dono", "gerente", "mesa"]]
 
 
+PERFIS = ("diretoria", "gerente", "vendedor", "mkp", "tv")
+
+
+def ler_usuarios(caminho: str | Path) -> pd.DataFrame:
+    """usuarios.xlsx: Login | Senha | Perfil (diretoria, gerente, vendedor, mkp, tv) | Acesso | Nome.
+    Acesso: gerente -> mesa (MESA A / A); vendedor -> código do setor; demais em branco."""
+    u = pd.read_excel(caminho, dtype=str)
+    u.columns = [normalizar(c) for c in u.columns]
+    falta = {"login", "senha", "perfil"} - set(u.columns)
+    if falta:
+        raise ValueError(f"usuarios.xlsx sem a(s) coluna(s): {', '.join(sorted(falta))}")
+    for c in ("acesso", "nome"):
+        if c not in u.columns:
+            u[c] = ""
+    u = u.fillna("")
+    u = u[u["login"].str.strip() != ""].copy()
+    u["login"] = u["login"].str.strip().str.lower()
+    u["senha"] = u["senha"].str.strip()
+    u["perfil"] = u["perfil"].map(lambda x: normalizar(x).replace("_", ""))
+    u["nome"] = u["nome"].str.strip()
+    erros = []
+    for r in u.itertuples(index=False):
+        if r.perfil not in PERFIS:
+            erros.append(f"{r.login}: perfil '{r.perfil}' inválido (use {', '.join(PERFIS)})")
+        if not r.senha:
+            erros.append(f"{r.login}: senha em branco")
+    dup = sorted(set(u.loc[u["login"].duplicated(), "login"]))
+    if dup:
+        erros.append("login repetido: " + ", ".join(dup))
+
+    def acesso(r):
+        a = str(r.acesso).strip().upper()
+        if r.perfil == "gerente":
+            a = a if a.startswith("MESA") else f"MESA {a}"
+            if a in ("MESA ", "MESA"):
+                erros.append(f"{r.login}: gerente sem a mesa na coluna Acesso")
+            return a
+        if r.perfil == "vendedor":
+            n = pd.to_numeric(a.replace(".0", ""), errors="coerce")
+            if pd.isna(n):
+                erros.append(f"{r.login}: vendedor sem o código do setor na coluna Acesso")
+                return ""
+            return str(int(n))
+        return ""
+    u["acesso"] = [acesso(r) for r in u.itertuples(index=False)]
+    if erros:
+        raise ValueError("Erros na usuarios.xlsx:\n- " + "\n- ".join(erros))
+    return u[["login", "senha", "perfil", "acesso", "nome"]].reset_index(drop=True)
+
+
 def ler_calendario(caminho: str | Path) -> list[date]:
     c = pd.read_excel(caminho)
     c.columns = [normalizar(x) for x in c.columns]

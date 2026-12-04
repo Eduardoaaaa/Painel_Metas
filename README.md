@@ -27,6 +27,7 @@ As bases (CSV/Excel) **nunca** vão para o GitHub.
 | `estoque_dia.csv` | Produtos liberados para venda no dia (exportado do CORA): código, descrição e saldo disponível. Opcional: sem ele a distribuição sai sem % e sem a lista de produtos sem venda |
 | `volume_P2.xlsx` | Produtos de cada grupo P2 (coluna `Embal 13`: NAB ZERO, PEPSI P2) |
 | `calendario.xlsx` | **Dias de entrega do mês**, coluna `Data`, informados à mão |
+| `usuarios.xlsx` | Opcional. **Login por pessoa**: cada um vê só o que o perfil permite (ver abaixo). Sem ela, vale a senha única do `senha.txt` |
 
 Na primeira execução do mês, se `calendario.xlsx` não existir, o script cria um modelo com segunda a
 sábado. Apague os feriados e os dias sem entrega e rode de novo.
@@ -114,6 +115,32 @@ O botão **Sair** apaga a senha lembrada no aparelho.
 
 Altere `senha.txt`, rode `python gerar.py` e publique. Os aparelhos que tinham a senha lembrada vão
 pedir a nova senha.
+
+## Acesso por usuário (`usuarios.xlsx`)
+
+Com a planilha `usuarios.xlsx` na pasta, a página pede **usuário e senha** e cada login abre só o
+seu recorte dos dados. O `senha.txt` deixa de ser usado.
+
+| Login | Senha | Perfil | Acesso | Nome |
+|---|---|---|---|---|
+| diretoria | (senha) | diretoria | | Diretoria |
+| daniel | (senha) | gerente | A | Daniel |
+| guilherme | (senha) | vendedor | 101 | Guilherme |
+| marketplace | (senha) | mkp | | Equipe MKP |
+| tv-sala | (senha) | tv | | TV da sala |
+
+- **diretoria** e **tv**: tudo (as duas mesas, todas as metas). Use o login `tv` no Fire Stick com "Lembrar".
+- **gerente**: só a mesa da coluna Acesso (`A` ou `MESA A`), com os vendedores dela.
+- **vendedor**: só ele mesmo (código do setor na coluna Acesso), sem colegas nem total da mesa.
+- **mkp**: o MKP da revenda toda: meta de faturamento MKP, distribuição MKP, venda MKP do dia e
+  produtos MKP em estoque sem venda. Não vê Cerveja, NAB nem as outras metas.
+
+O login não diferencia maiúsculas. O `gerar.py` mostra a lista de usuários e avisa senhas com menos
+de 8 caracteres. Para tirar o acesso de alguém, apague a linha, rode o `gerar.py` e publique.
+
+> Segurança: a página fica pública no GitHub, criptografada. Senha fraca pode ser descoberta por
+> tentativa, então use senhas longas (10+ caracteres). Quem sair da planilha perde o acesso na
+> próxima publicação, mas as versões antigas do `index.html` continuam no histórico do Git.
 
 ## Testes
 
