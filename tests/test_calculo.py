@@ -364,36 +364,14 @@ def test_venda_mkp_por_setor_e_produto():
 
 
 # ---------------------------------------------------------------- tarefas
-from painel.calculo import dia_das_tarefas, tarefas_do_dia  # noqa: E402
+from painel.calculo import dia_das_tarefas  # noqa: E402
 
 D26 = date(2026, 11, 26)
 
 
-def tarefa(setor=101, pdv=10, cat="Cerveja", completa=False, visita=D26):
-    return {"visita": visita, "pdv": pdv, "setor": setor, "categoria": cat, "completa": completa}
-
-
-def test_tarefa_feita_pelo_pedido_do_dia_na_categoria():
-    t = pd.DataFrame([tarefa(cat="Cerveja"), tarefa(cat="NAB"), tarefa(cat="MKP"), tarefa(cat="Outras"),
-                      tarefa(pdv=11, cat="Cerveja"), tarefa(pdv=12, cat="NAB", completa=True)])
-    hoje, ontem = item(produto=1, cliente=10), item(produto=3, cliente=11)
-    hoje["data_entrada"], ontem["data_entrada"] = "26/11/2026 10:00", "25/11/2026 17:00"
-    r = tarefas_do_dia(t, vendas(hoje, ontem), PRODUTOS, D26)
-    feitas = {(x["c"], x["k"]): (x["f"], x["t"]) for x in r["linhas"]}
-    assert feitas[(10, "Cerveja")] == (1, 1) and feitas[(10, "Outras")] == (1, 1)
-    assert feitas[(10, "NAB")] == (0, 1) and feitas[(10, "MKP")] == (0, 1)
-    assert feitas[(11, "Cerveja")] == (0, 1)      # pedido lançado em outro dia não conta
-    assert feitas[(12, "NAB")] == (1, 1)          # completa na planilha
-    assert r["dia"] == "2026-11-26"
-    assert next(x for x in r["linhas"] if x["c"] == 10)["n"] == "CLIENTE 10"
-
-
-def test_tarefa_red_bull_vale_para_nab_e_mkp_e_cancelado_nao_conta():
-    t = pd.DataFrame([tarefa(cat="NAB"), tarefa(cat="MKP"), tarefa(pdv=11, cat="NAB")])
-    rb, canc = item(produto=4, cliente=10), item(produto=2, cliente=11, sit="CANCELADO")
-    rb["data_entrada"] = canc["data_entrada"] = "26/11/2026 09:00"
-    r = tarefas_do_dia(t, vendas(rb, canc), PRODUTOS, D26)
-    assert sum(x["f"] for x in r["linhas"]) == 2 and not next(x for x in r["linhas"] if x["c"] == 11)["p"]
+def tarefa(setor=101, pdv=10, cat="Cerveja", completa=False, visita=D26, texto="x", qsol=None, qcomp=None):
+    return {"visita": visita, "pdv": pdv, "setor": setor, "categoria": cat, "completa": completa,
+            "texto": texto, "qsol": qsol, "qcomp": qcomp}
 
 
 def test_dia_das_tarefas_usa_o_ultimo_ate_a_base():
@@ -404,7 +382,10 @@ def test_dia_das_tarefas_usa_o_ultimo_ate_a_base():
 
 
 def test_montar_dados_tarefas_so_dos_setores_do_painel():
-    t = pd.DataFrame([tarefa(setor=101), tarefa(setor=201, pdv=20), tarefa(setor=999, pdv=30)])
+    t = pd.DataFrame([dict(tarefa(setor=s, pdv=c), st=st, pr="p") for s, c, st in [(101, 10, 1), (201, 20, -1), (999, 30, 0)]])
     d = montar_dados(vendas(item()), PRODUTOS, METAS, EQUIPE, DIAS_NOV, datetime(2026, 11, 26, 12), tarefas=t)
-    assert {x["s"] for x in d["tarefas"]["linhas"]} == {101, 201}
+    tl = d["tarefas"]["linhas"]
+    assert {x["s"] for x in tl} == {101, 201}
+    assert [(x["f"], x["t"]) for x in sorted(tl, key=lambda x: x["s"])] == [(1, 1), (0, 0)]   # sem regra: fora da conta
+    assert d["tarefas"]["textos"] == ["x"] and d["tarefas"]["nomes"] == {"10": "CLIENTE 10"}
     assert dados(item())["tarefas"] is None

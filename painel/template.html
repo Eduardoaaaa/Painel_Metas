@@ -96,6 +96,9 @@
   #rankTar .rkc .cab > :first-child, #rankTar .rkc .rrow > :first-child { border-left: 0; padding-left: 0; justify-content: flex-start; }
   #rankTar .rrow.mesa .pos { visibility: hidden; }
   #rankTar .rkc .nota { margin-top: 12px; font-size: .8rem; color: var(--muted); line-height: 1.4; }
+  #detCorpo td.tx { white-space: normal; min-width: 260px; text-align: left; }
+  #detCorpo td.pr { white-space: nowrap; }
+  #detCorpo tr.grp td { background: var(--surface-2, rgba(255,255,255,.04)); padding-top: 10px; border-top: 1px solid var(--line); }
   /* ---------- venda MKP do dia ---------- */
   #rankMkp { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
   #rankMkp .rkm .rrow, #rankMkp .rkm .cab { grid-template-columns: 2.2rem minmax(0, 1fr) 16% 6.4rem 3.8rem 3.4rem; }
@@ -841,21 +844,22 @@ function abrirSkuVendedor(setor, filtro) {
 }
 
 /* ---------------- tarefas do dia ----------------
-   Feita = o cliente tem pedido lançado no dia da visita com produto da categoria da tarefa
-   (Match conta pela cerveja; Red Bull vale para NAB e MKP), ou a tarefa já veio completa na planilha. */
+   Cada tarefa é validada pelo enunciado no gerar.py (painel/tarefas.py): caixas do produto, SKUs distintos,
+   R$ do grupo, qualquer SKU da indústria, SKU sem compra há N meses. Somam o já comprado no mês (planilha)
+   com os pedidos lançados no dia. t = 0: tarefa sem regra (produto/grupo sem códigos na grupos_tarefas.xlsx). */
 const CATS_TAR = ["Cerveja", "NAB", "MKP", "Match", "Outras"];
 const tarLinhas = () => (D.tarefas && D.tarefas.linhas) || [];
 const fDiaMes = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "—";
 function tarefasDe(vs) {
   const setores = new Set(vs.map(v => v.setor)), pdvs = new Set(), pos = new Set(), cat = {};
-  let t = 0, f = 0;
+  let t = 0, f = 0, sr = 0;
   for (const x of tarLinhas()) {
     if (!setores.has(x.s)) continue;
-    t += x.t; f += x.f;
+    t += x.t; f += x.f; sr += 1 - x.t;
     const k = `${x.s}:${x.c}`; pdvs.add(k); if (x.p) pos.add(k);
     const c = cat[x.k] || (cat[x.k] = { t: 0, f: 0 }); c.t += x.t; c.f += x.f;
   }
-  return { t, f, pct: t ? f / t : null, pdvs: pdvs.size, pos: pos.size, cat };
+  return { t, f, sr, pct: t ? f / t : null, pdvs: pdvs.size, pos: pos.size, cat };
 }
 function tileTar(vs) {
   const g = tarefasDe(daEquipe(vs));
@@ -866,14 +870,14 @@ function renderTarefas(vs) {
   const sec = document.getElementById("secTar");
   if (!D.tarefas) { sec.style.display = "none"; return; }
   const eq = daEquipe(vs), g = tarefasDe(eq);
-  document.getElementById("tarInfo").textContent = `Visita de ${fDiaMes(D.tarefas.dia)} · feita = cliente com pedido lançado no dia ` +
-    `com produto da categoria da tarefa${TV ? "" : " · clique num vendedor para ver os clientes"}`;
+  document.getElementById("tarInfo").textContent = `Visita de ${fDiaMes(D.tarefas.dia)} · cada tarefa validada pelo enunciado ` +
+    `(já comprado no mês + pedidos lançados no dia)${TV ? "" : " · clique num vendedor para ver as tarefas de cada cliente"}`;
   const linha = (pos, nome, x, cls, attrs = "") => `<div class="rrow ${cls}" ${attrs}><span class="pos">${pos}</span><span class="nm">${nome}</span>
     <span class="bw"><span class="mbar" title="${x.f} de ${x.t}"><i style="width:${(x.pct || 0) * 100}%;background:var(--k-tar)"></i></span></span>
     <span class="p" data-l="Feitas">${nf0.format(x.f)}<small class="muted"> / ${nf0.format(x.t)}</small></span>
     <span class="v" data-l="%">${fPct(x.pct)}</span><span class="v" data-l="PDVs c/ pedido" title="PDVs com pedido no dia / PDVs com tarefa">${x.pos}/${x.pdvs}</span></div>`;
   let h = `<article class="rk rkt" style="--k:var(--k-tar)"><h2><i class="dot"></i>Ranking por vendedor <small>% de tarefas feitas</small></h2>
-    <div class="rk-tot"><strong>${fPct(g.pct)}</strong><span class="sec">${nf0.format(g.f)} de ${nf0.format(g.t)} tarefas feitas · ${g.pos} de ${g.pdvs} PDVs com tarefa compraram no dia</span></div>
+    <div class="rk-tot"><strong>${fPct(g.pct)}</strong><span class="sec">${nf0.format(g.f)} de ${nf0.format(g.t)} tarefas feitas · ${g.pos} de ${g.pdvs} PDVs com tarefa compraram no dia${g.sr ? ` · ${nf0.format(g.sr)} sem regra (fora da conta)` : ""}</span></div>
     <div class="cab"><span>#</span><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span><span>Progresso</span><span>Feitas / total</span><span>%</span><span>PDVs</span></div>`;
   if (!vendSel) {
     const mesas = [...new Set(eq.map(v => v.mesa))].filter(m => D.mesas[m]);
@@ -886,39 +890,50 @@ function renderTarefas(vs) {
                                          `data-s="${o.v.setor}" title="${esc(o.v.nome)} · ${esc(o.v.mesa)}"`)).join("")
                   : `<div class="vazio">Nenhuma tarefa para a visita de ${fDiaMes(D.tarefas.dia)}.</div>`;
   h += `</article><article class="rk rkc" style="--k:var(--k-tar)"><h2><i class="dot"></i>Por categoria</h2>
-    <div class="rk-tot"><strong>${nf0.format(g.t)}</strong><span class="sec">tarefas na visita de ${fDiaMes(D.tarefas.dia)}</span></div>
+    <div class="rk-tot"><strong>${nf0.format(g.t)}</strong><span class="sec">tarefas avaliadas na visita de ${fDiaMes(D.tarefas.dia)}</span></div>
     <div class="cab"><span>Categoria</span><span>Progresso</span><span>Feitas / total</span><span>%</span></div>` +
-    CATS_TAR.filter(k => g.cat[k]).map(k => {
+    CATS_TAR.filter(k => g.cat[k] && g.cat[k].t).map(k => {
       const c = g.cat[k], p = c.t ? c.f / c.t : null;
       return `<div class="rrow"><span>${k}</span><span class="bw"><span class="mbar"><i style="width:${(p || 0) * 100}%;background:var(--k-tar)"></i></span></span>
         <span class="p" data-l="Feitas">${nf0.format(c.f)}<small class="muted"> / ${nf0.format(c.t)}</small></span><span class="v" data-l="%">${fPct(p)}</span></div>`;
     }).join("") +
-    `<div class="nota">Estimativa pelo pedido do dia: a tarefa conta como feita quando o cliente tem pedido lançado no dia com produto da categoria dela
-     (Match pela cerveja; Red Bull vale para NAB e MKP) ou quando já vem completa na planilha de tarefas.</div></article>`;
+    `<div class="nota">Cada tarefa é conferida pelo que o enunciado pede: caixas do produto, SKUs distintos, R$ do grupo, qualquer SKU da
+     indústria ou SKU sem compra há N meses (pelo histórico de compras). Soma o "já comprado" da planilha com os pedidos lançados no dia.
+     ${g.sr ? `${nf0.format(g.sr)} tarefa(s) ficam fora da conta porque o produto/grupo ainda não tem códigos na grupos_tarefas.xlsx.` : ""}</div></article>`;
   const el = document.getElementById("rankTar");
   sec.style.display = "";
   el.innerHTML = h;
   if (!TV) el.querySelectorAll(".rkt .rrow.click").forEach(e => e.onclick = () => abrirTarefasVendedor(+e.dataset.s));
 }
-/* clientes com tarefa do vendedor: feitas por categoria e se comprou no dia */
+/* tarefas do vendedor por cliente: o enunciado, o progresso e se foi feita */
+let tarFiltro = "todas";
 function abrirTarefasVendedor(setor) {
-  const v = D.vendedores.find(x => x.setor === setor), cli = new Map();
+  const v = D.vendedores.find(x => x.setor === setor), cli = new Map(), nomes = D.tarefas.nomes || {};
   for (const x of tarLinhas()) {
     if (x.s !== setor) continue;
-    const c = cli.get(x.c) || { c: x.c, n: x.n, p: x.p, t: 0, f: 0, cat: [] };
-    c.t += x.t; c.f += x.f; c.cat.push(x); cli.set(x.c, c);
+    const c = cli.get(x.c) || { c: x.c, p: x.p, t: 0, f: 0, ts: [] };
+    c.t += x.t; c.f += x.f; c.ts.push(x); cli.set(x.c, c);
   }
   const lista = [...cli.values()].sort((a, b) => b.p - a.p || b.f - a.f || b.t - a.t);
   const g = tarefasDe([v]);
-  const corpo = lista.length ? `<table class="resp"><thead><tr><th>Cliente</th><th>Comprou no dia</th><th>Feitas</th><th>Por categoria</th></tr></thead><tbody>` +
-    lista.map(c => `<tr><td>${c.n ? esc(c.n) : "Cliente"} <span class="muted">${c.c}</span></td>
-      <td data-l="Comprou no dia">${c.p ? `<span class="st-good">✓ Sim</span>` : `<span class="muted">Não</span>`}</td>
-      <td data-l="Feitas" class="num">${c.f} / ${c.t}</td>
-      <td data-l="Por categoria">${c.cat.sort((a, b) => CATS_TAR.indexOf(a.k) - CATS_TAR.indexOf(b.k))
-        .map(x => `<span class="${x.f ? "st-good" : "muted"}">${x.k} ${x.f}/${x.t}</span>`).join(" · ")}</td></tr>`).join("") + "</tbody></table>"
-    : `<div class="vazio">Nenhuma tarefa para a visita de ${fDiaMes(D.tarefas.dia)}.</div>`;
+  const st = x => !x.t ? `<span class="muted">– sem regra</span>` : x.f ? `<span class="st-good">✓ Feita</span>` : `<span class="st-critical">✗ Falta</span>`;
+  const ver = x => tarFiltro === "todas" || (tarFiltro === "feitas" ? x.f : x.t && !x.f);
+  const corpo = `<div class="skufil" style="margin:0 0 10px">` +
+      [["todas", "Todas"], ["feitas", "Feitas"], ["faltam", "Faltam"]].map(([k, t]) =>
+        `<button data-f="${k}" class="${tarFiltro === k ? "on" : ""}">${t}</button>`).join("") + `</div>` +
+    (lista.length ? `<table class="resp"><thead><tr><th>Tarefa</th><th>Categoria</th><th>Progresso</th><th>Status</th></tr></thead><tbody>` +
+      lista.map(c => {
+        const ts = c.ts.filter(ver).sort((a, b) => b.f - a.f || b.t - a.t || CATS_TAR.indexOf(a.k) - CATS_TAR.indexOf(b.k));
+        if (!ts.length) return "";
+        return `<tr class="grp"><td colspan="4"><b>${nomes[c.c] ? esc(nomes[c.c]) : "Cliente"}</b> <span class="muted">${c.c}</span> ·
+            ${c.f} de ${c.t} feitas · ${c.p ? `<span class="st-good">comprou no dia</span>` : `<span class="muted">sem pedido no dia</span>`}</td></tr>` +
+          ts.map(x => `<tr><td class="tx">${esc(D.tarefas.textos[x.i])}</td><td data-l="Categoria">${x.k}</td>
+            <td data-l="Progresso" class="num pr">${esc(x.g)}</td><td data-l="Status">${st(x)}</td></tr>`).join("");
+      }).join("") + "</tbody></table>"
+    : `<div class="vazio">Nenhuma tarefa para a visita de ${fDiaMes(D.tarefas.dia)}.</div>`);
   abrirDet(`${v.setor} · ${v.nome} · tarefas do dia`,
-    `${esc(v.mesa)} · visita de ${fDiaMes(D.tarefas.dia)} · ${g.f} de ${g.t} feitas (${fPct(g.pct)}) · ${g.pos} de ${g.pdvs} clientes compraram no dia`, corpo);
+    `${esc(v.mesa)} · visita de ${fDiaMes(D.tarefas.dia)} · ${g.f} de ${g.t} feitas (${fPct(g.pct)}) · ${g.pos} de ${g.pdvs} clientes compraram no dia${g.sr ? ` · ${g.sr} sem regra` : ""}`, corpo);
+  document.querySelectorAll("#detCorpo .skufil button").forEach(b => b.onclick = () => { tarFiltro = b.dataset.f; abrirTarefasVendedor(setor); });
 }
 
 /* ---------------- venda MKP do dia ---------------- */

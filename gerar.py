@@ -15,7 +15,8 @@ from pathlib import Path
 from painel.calculo import _categoria_produto, calendario_padrao, itens_do_dia, montar_dados, proxima_entrega, venda_mkp
 from painel.cripto import cifrar, pacote_usuarios
 from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_estoque, ler_metas, ler_metas_gv, ler_p2,
-                          ler_produtos, ler_tarefas, ler_usuarios, ler_vendas)
+                          ler_historico, ler_produtos, ler_tarefas, ler_usuarios, ler_vendas)
+from painel.tarefas import avaliar_dia
 from painel.perfis import escopo_do_usuario, recorte
 
 MARCADOR = "/*__PAYLOAD__*/null"
@@ -107,8 +108,19 @@ def main() -> None:
         print("! estoque_dia.csv não encontrado: distribuição sem % do estoque e sem a lista de produtos sem venda.")
     # tarefas.xlsx (aceita também o nome terafas.xlsx)
     arq_tarefas = next((pasta / n for n in ("tarefas.xlsx", "terafas.xlsx") if (pasta / n).exists()), None)
-    tarefas = ler_tarefas(arq_tarefas) if arq_tarefas else None
-    if tarefas is None:
+    tarefas = None
+    if arq_tarefas:
+        arq_hist = pasta / "historico_compras.xlsx"
+        if arq_hist.exists():
+            print("Lendo historico_compras.xlsx (a primeira leitura demora ~1 min; depois fica guardada)...")
+            historico = ler_historico(arq_hist)
+        else:
+            historico = None
+            print("! historico_compras.xlsx não encontrado: tarefas 'sem compra há N meses' contam qualquer SKU novo.")
+        atual_base = datetime.fromtimestamp(arq_vendas.stat().st_mtime)
+        tarefas = avaliar_dia(ler_tarefas(arq_tarefas), vendas, produtos, pasta / "grupos_tarefas.xlsx",
+                              historico, atual_base.date())
+    else:
         print("! tarefas.xlsx não encontrado: painel sem as tarefas do dia.")
     dias = obter_calendario(pasta, proxima_entrega(vendas))
     atualizado = datetime.fromtimestamp(arq_vendas.stat().st_mtime)
@@ -173,8 +185,11 @@ def main() -> None:
     if tar:
         tl = tar["linhas"]
         t_tot, t_f = sum(x["t"] for x in tl), sum(x["f"] for x in tl)
+        sem = len(tl) - t_tot
         print(f"  Tarefas da visita de {datetime.fromisoformat(tar['dia']):%d/%m}: {t_f} de {t_tot} feitas "
-              f"({t_f / t_tot:.0%}) em {len({(x['s'], x['c']) for x in tl})} PDVs" if t_tot else "  Tarefas: nenhuma no dia")
+              f"({t_f / t_tot:.0%}) em {len({(x['s'], x['c']) for x in tl})} PDVs" if t_tot else "  Tarefas: nenhuma avaliada no dia")
+        if sem:
+            print(f"! {sem} tarefa(s) sem regra: preencha os produtos em amarelo na grupos_tarefas.xlsx")
     print(f"  Dia: {fmt(d['rs'], 'R$')} | {fmt(d['hl'], 'HL')} | {d['pedidos']} pedidos | {d['clientes']} clientes")
     for a in dados["avisos"]:
         print(f"! {a}")

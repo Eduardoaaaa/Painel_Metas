@@ -27,7 +27,9 @@ As bases (CSV/Excel) **nunca** vão para o GitHub.
 | `estoque_dia.csv` | Produtos liberados para venda no dia (exportado do CORA): código, descrição e saldo disponível. Opcional: sem ele a distribuição sai sem % e sem a lista de produtos sem venda |
 | `volume_P2.xlsx` | Produtos de cada grupo P2 (coluna `Embal 13`: NAB ZERO, PEPSI P2) |
 | `calendario.xlsx` | **Dias de entrega do mês**, coluna `Data`, informados à mão |
-| `tarefas.xlsx` | Opcional. Exportação das tarefas dos PDVs (aceita também o nome `terafas.xlsx`): Data Visita, Pdv, Setor, Categoria, Texto da Tarefa, Completa |
+| `tarefas.xlsx` | Opcional. Exportação das tarefas dos PDVs (aceita também o nome `terafas.xlsx`): Data Visita, Pdv, Setor, Categoria, Texto da Tarefa, QTD Solicitada, QTD Já Comprada, Completa |
+| `historico_compras.xlsx` | Opcional. Notas de venda dos últimos meses: usado nas tarefas "sem compra há N meses" |
+| `grupos_tarefas.xlsx` | Criada pelo `gerar.py`: produtos de cada produto/grupo citado nas tarefas (revise as linhas em amarelo) |
 | `usuarios.xlsx` | Opcional. **Login por pessoa**: cada um vê só o que o perfil permite (ver abaixo). Sem ela, vale a senha única do `senha.txt` |
 
 Na primeira execução do mês, se `calendario.xlsx` não existir, o script cria um modelo com segunda a
@@ -57,11 +59,23 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
 - Só conta a **próxima data de entrega** da base (a menor). Pedidos agendados para datas seguintes não entram.
 - **Projetado = REAL (metas.xlsx) + venda do dia**. % = Projetado ÷ Meta. Falta = Meta − Projetado.
 - **Tarefas do dia:** tarefas com Data Visita igual ao dia da base de vendas (sem tarefa nesse dia, o último dia antes dele).
-  A tarefa conta como **feita** quando o cliente tem pedido válido lançado no dia (`data_entrada` da base) com produto
-  da categoria dela: BEER e MATCH pela cerveja, NAB por NAB ou Red Bull, MKTPLACE por MKP ou Red Bull; tarefas sem
-  categoria de cerveja ("SKUs distintos de cerveja", Corona) pela cerveja e as demais por qualquer compra. Também conta
-  se a planilha já trouxer **Completa = 1**. É uma estimativa: a exportação não traz a conclusão em tempo real.
-  Ranking por vendedor (% feitas), quadro por categoria e, clicando no vendedor, os clientes com tarefa.
+  Cada tarefa é conferida **pelo enunciado**, somando a "QTD Já Comprada" da planilha com os pedidos válidos lançados
+  no dia (`data_entrada` da base):
+  - "cobertura/venda de N caixa(s) de X", "[VM] 1 cx de X", missões e nomes de produto: caixas de X ≥ meta;
+  - "N SKUs distintos de X": SKUs diferentes de X ≥ meta;
+  - "venda de N reais de X": R$ de X ≥ meta;
+  - "qualquer SKU de X" (Mondelez, Diageo, água...) e "qualquer produto": comprou algo de X no dia;
+  - "[PROATIVA] cada SKU de X sem compra há N meses": comprou no dia um SKU de X que o PDV não comprou nos últimos
+    N meses (pelo `historico_compras.xlsx`).
+  A meta é a "QTD Solicitada" (ou o número do texto). Completa = 1 na planilha também conta como feita.
+  Ranking por vendedor (% feitas), quadro por categoria e, clicando no vendedor, cada tarefa de cada cliente com o
+  progresso (ex.: "2/7 cx", "R$ 1.392/2.800") e o status.
+- **`grupos_tarefas.xlsx`** (criada pelo `gerar.py`): liga cada produto/grupo citado nas tarefas (coluna Alvo) aos
+  códigos de produto, com uma sugestão automática. **Linhas em amarelo (PREENCHER)** não têm sugestão (ex.: MATCH,
+  MEGA BRANDS): as tarefas delas ficam "sem regra" e fora da conta até você colocar os códigos. Pode corrigir qualquer
+  linha; o script só acrescenta alvos novos e não mexe nas existentes (apague a linha para refazer a sugestão).
+- **`historico_compras.xlsx`**: a primeira leitura demora ~1 min; depois fica guardada em `.historico_cache.pkl`
+  até o arquivo mudar.
 - **Red Bull** (tipo "NAB e Mkp") conta em NAB (HL) **e** na meta de MKP (R$), mas **não** entra na distribuição MKP nem na venda MKP do dia (na distribuição ele conta no total).
 - **Pedidos bloqueados** contam na venda do dia, mas aparecem em "Pedidos em risco".
 - **Itens em FALTA** (Situação atend. item) saem da venda do dia e aparecem em "Faltas da próxima entrega".

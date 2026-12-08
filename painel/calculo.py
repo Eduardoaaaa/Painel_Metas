@@ -203,11 +203,6 @@ def distribuicao(itens: pd.DataFrame, liberados: set | None = None) -> dict:
             "mkp": int(it.loc[e_mkp, "cod_produto"].nunique())}
 
 
-# tarefa feita = o PDV comprou no dia da visita algum produto destas categorias (Match: portfólio de cerveja)
-CATS_TAREFA = {"Cerveja": {"Cerveja"}, "Match": {"Cerveja"}, "NAB": {"NAB", "NAB e MKP"},
-               "MKP": {"MKP", "NAB e MKP"}, "Outras": None}
-
-
 def dia_das_tarefas(tarefas: pd.DataFrame | None, ref: date) -> date | None:
     """Dia da visita a mostrar: o da base de vendas; sem tarefa nesse dia, o último antes dele."""
     if tarefas is None or not len(tarefas):
@@ -216,39 +211,30 @@ def dia_das_tarefas(tarefas: pd.DataFrame | None, ref: date) -> date | None:
     return datas[-1] if datas else None
 
 
-def tarefas_do_dia(tarefas: pd.DataFrame | None, vendas: pd.DataFrame, produtos: pd.DataFrame,
-                   dia: date | None) -> dict | None:
-    """Tarefas da visita do dia por setor, PDV e categoria, com quantas foram feitas.
-    Feita = marcada como completa na planilha ou o PDV tem pedido válido lançado no dia (data_entrada)
-    com produto da categoria da tarefa. É uma estimativa: a planilha não traz a conclusão em tempo real."""
-    if tarefas is None or dia is None:
-        return None
-    t = tarefas[tarefas["visita"] == dia]
+def vendas_lancadas_no_dia(vendas: pd.DataFrame, dia: date) -> pd.DataFrame:
+    """Pedidos válidos (sem cancelado/rejeitado/falta) lançados no dia (data_entrada)."""
     v = _validas(vendas)
-    if "data_entrada" in v.columns:
-        v = v[_para_data_br(v["data_entrada"]) == dia]
-    else:
-        v = v.iloc[0:0]
-    m = _classificar(v, produtos)
-    comprou = m.groupby("cod_cliente")["categoria"].agg(lambda s: set(s.dropna())).to_dict()
-    # nome do cliente: de qualquer pedido da base (não só os do dia)
-    nomes = dict(zip(vendas["cod_cliente"], vendas["nome_fantasia"])) if "nome_fantasia" in vendas.columns else {}
+    if "data_entrada" not in v.columns:
+        return v.iloc[0:0]
+    return v[_para_data_br(v["data_entrada"]) == dia]
 
-    def feita(r) -> bool:
-        if r.completa:
-            return True
-        cats = comprou.get(r.pdv)
-        if cats is None:
-            return False
-        precisa = CATS_TAREFA.get(r.categoria)
-        return True if precisa is None else bool(cats & precisa)
 
-    t = t.assign(feita=[feita(r) for r in t.itertuples(index=False)])
-    g = t.groupby(["setor", "pdv", "categoria"], as_index=False).agg(t=("feita", "size"), f=("feita", "sum"))
-    linhas = [{"s": int(r.setor), "c": int(r.pdv), "n": nomes.get(r.pdv), "k": r.categoria,
-               "t": int(r.t), "f": int(r.f), "p": r.pdv in comprou}
-              for r in g.itertuples(index=False)]
-    return {"dia": dia.isoformat(), "linhas": linhas}
+def tarefas_do_dia(avaliadas: pd.DataFrame | None, vendas: pd.DataFrame) -> dict | None:
+    """Formata as tarefas já avaliadas (painel/tarefas.py) para a página.
+    Cada linha: s setor, c PDV, k categoria, i texto (índice em textos), f feita, t avaliada (0 = sem regra),
+    p cliente com pedido no dia, g progresso."""
+    if avaliadas is None or not len(avaliadas):
+        return None
+    dia = avaliadas["visita"].iloc[0]
+    textos = sorted(set(avaliadas["texto"]))
+    idx = {t: i for i, t in enumerate(textos)}
+    compraram = set(vendas_lancadas_no_dia(vendas, dia)["cod_cliente"].astype(int))
+    nomes_base = dict(zip(vendas["cod_cliente"].astype(int), vendas["nome_fantasia"])) if "nome_fantasia" in vendas.columns else {}
+    linhas = [{"s": int(r.setor), "c": int(r.pdv), "k": r.categoria, "i": idx[r.texto], "f": int(r.st == 1),
+               "t": int(r.st >= 0), "p": int(r.pdv) in compraram, "g": r.pr}
+              for r in avaliadas.itertuples(index=False)]
+    nomes = {str(c): nomes_base[c] for c in {x["c"] for x in linhas} if c in nomes_base}
+    return {"dia": dia.isoformat(), "textos": textos, "linhas": linhas, "nomes": nomes}
 
 
 def _para_data_br(serie: pd.Series) -> pd.Series:
@@ -424,9 +410,8 @@ def montar_dados(vendas: pd.DataFrame, produtos: pd.DataFrame, metas: pd.DataFra
 
 
 def _tarefas_da_equipe(tarefas, vendas, produtos, atualizado_em, vendedores) -> dict | None:
-    """Tarefas do dia só dos setores deste painel (recortes por usuário levam só os seus)."""
+    """Tarefas avaliadas do dia, só dos setores deste painel (recortes por usuário levam só as suas)."""
     if tarefas is None:
         return None
     setores = {v["setor"] for v in vendedores}
-    dia = dia_das_tarefas(tarefas, atualizado_em.date())
-    return tarefas_do_dia(tarefas[tarefas["setor"].isin(setores)], vendas, produtos, dia)
+    return tarefas_do_dia(tarefas[tarefas["setor"].isin(setores)], vendas)

@@ -13,3 +13,4 @@ __pycache__/
 .painel_salt
 .claude/
 avisos.txt
+.historico_cache.pkl

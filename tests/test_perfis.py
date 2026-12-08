@@ -95,7 +95,8 @@ def test_ler_usuarios_erros(tmp_path):
 
 def test_recorte_leva_so_as_tarefas_do_perfil():
     from datetime import date
-    t = pd.DataFrame([{"visita": date(2026, 11, 26), "pdv": 10, "setor": s, "categoria": k, "completa": False}
+    t = pd.DataFrame([{"visita": date(2026, 11, 26), "pdv": 10, "setor": s, "categoria": k, "completa": False,
+                       "texto": "x", "qsol": None, "qcomp": None, "st": 0, "pr": ""}
                       for s, k in [(101, "Cerveja"), (101, "MKP"), (201, "MKP")]])
     v = recorte("setor:101", V, PRODUTOS, METAS, EQUIPE, DIAS_NOV, AGORA, tarefas=t)
     assert {(x["s"], x["k"]) for x in v["tarefas"]["linhas"]} == {(101, "Cerveja"), (101, "MKP")}

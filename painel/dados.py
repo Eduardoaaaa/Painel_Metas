@@ -239,6 +239,46 @@ def _data_excel(serie: pd.Series) -> pd.Series:
     return out.dt.date
 
 
+def texto_orig(t: pd.DataFrame) -> pd.Series:
+    if "texto_da_tarefa" not in t.columns:
+        return pd.Series("", index=t.index)
+    return t["texto_da_tarefa"].astype("string").fillna("").str.strip().astype(str)
+
+
+def ler_historico(caminho: str | Path) -> pd.DataFrame:
+    """historico_compras.xlsx (notas de venda): cliente, data e código do produto.
+    A planilha é grande; a leitura fica guardada em .historico_cache.pkl até o arquivo mudar."""
+    caminho = Path(caminho)
+    cache = caminho.with_name(".historico_cache.pkl")
+    marca = f"{caminho.stat().st_mtime_ns}-{caminho.stat().st_size}"
+    if cache.exists():
+        try:
+            c = pd.read_pickle(cache)
+            if c.attrs.get("marca") == marca:
+                return c
+        except Exception:
+            pass
+    import openpyxl
+    wb = openpyxl.load_workbook(caminho, read_only=True)
+    ws = wb.worksheets[0]
+    linhas = ws.iter_rows(values_only=True)
+    cab = [normalizar(c) for c in next(linhas)]
+    i_tipo, i_data, i_st = cab.index("tipo_movto"), cab.index("dt_operacao"), cab.index("status")
+    i_cli, i_prod = cab.index("cliente"), cab.index("produto")
+    reg = [(r[i_cli], r[i_data], r[i_prod]) for r in linhas
+           if r[i_tipo] == 51 and str(r[i_st]).strip() == "A" and r[i_cli] is not None]
+    wb.close()
+    h = pd.DataFrame(reg, columns=["cliente", "data", "cod"])
+    h["data"] = pd.to_datetime(h["data"], errors="coerce").dt.date
+    h = h.dropna().drop_duplicates()
+    h["cliente"] = h["cliente"].astype(int)
+    h["cod"] = h["cod"].astype(int)
+    h = h.reset_index(drop=True)
+    h.attrs["marca"] = marca
+    h.to_pickle(cache)
+    return h
+
+
 CAT_TAREFA = {"BEER": "Cerveja", "NAB": "NAB", "MKTPLACE": "MKP", "MATCH": "Match"}
 
 
@@ -260,10 +300,12 @@ def ler_tarefas(caminho: str | Path) -> pd.DataFrame:
     cat = cat.where(cat.notna(), cerveja.map({True: "Cerveja", False: "Outras"}))
     completa = pd.to_numeric(t["completa"], errors="coerce").fillna(0) >= 1 if "completa" in t.columns \
         else pd.Series(False, index=t.index)
+    num = lambda c: pd.to_numeric(t[c], errors="coerce") if c in t.columns else pd.Series(float("nan"), index=t.index)
     out = pd.DataFrame({"visita": _data_excel(t["data_visita"]),
                         "pdv": pd.to_numeric(t["pdv"], errors="coerce"),
                         "setor": pd.to_numeric(t["setor"], errors="coerce"),
-                        "categoria": cat.astype(str), "completa": completa.astype(bool)})
+                        "categoria": cat.astype(str), "completa": completa.astype(bool),
+                        "texto": texto_orig(t), "qsol": num("qtd_solicitada"), "qcomp": num("qtd_ja_comprada")})
     out = out.dropna(subset=["visita", "pdv", "setor"])
     out["pdv"] = out["pdv"].astype(int)
     out["setor"] = out["setor"].astype(int)
