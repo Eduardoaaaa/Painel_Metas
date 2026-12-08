@@ -43,14 +43,16 @@ PRODS = [Prod(1, "SKOL LT 269ML SH C15 NPAL", "Cerveja", False, False),
          Prod(7, "H2OH LIMONETO PET 500ML SHRINK C/12 NPAL", "NAB", False, False),
          Prod(8, "CORONITA EXTRA N OW 210ML CX C/4 SIX PACK", "Cerveja", True, False),
          Prod(9, "TRIDENT MENTA ENVELOPE 8G CX C/21", "MKP", False, False),
-         Prod(10, "RED BULL BR LATA 250ML SIX PACK NPAL", "NAB e MKP", False, True)]
+         Prod(10, "RED BULL BR LATA 250ML SIX PACK NPAL", "NAB e MKP", False, True),
+         Prod(11, "BEATS GREEN MIX LT 269ML SH C/8", "Cerveja", False, False),
+         Prod(12, "BEATS SENSES LONG NECK 269ML SIX-PACK", "Cerveja", False, False)]
 
 
 @pytest.mark.parametrize("alvo,cods", [
     ("SKOL PILSEN LATA 269", [1]), ("SKOL PILSEN LATA 350", [2]), ("ORIGINAL LITRINHO", [3]),
     ("ORIGINAL GFA300 CX23", [3]), ("PEPSI LATA 350", [5]), ("H2OH PET 500ML", [7]), ("CORONA LONG NECK 210", [8]),
     ("MONDELEZ", [9]), ("MONDELEZ (TRIDENT, HALLS, ETC.)", [9]), ("MARKETPLACE", [4, 9, 10]), ("NAB", [5, 6, 7, 10]),
-    ("MATCH", []),
+    ("MATCH", [11, 12]), ("MATCH LONG NECK", [12]), ("MEGA BRANDS", []),
 ])
 def test_sugerir_codigos(alvo, cods):
     assert sugerir_codigos(alvo, PRODS) == cods
@@ -85,11 +87,22 @@ def test_avaliar_pelo_enunciado():
 
 def test_grupos_tarefas_cria_e_preserva_edicao(tmp_path):
     arq = tmp_path / "grupos_tarefas.xlsx"
-    m = atualizar_grupos(arq, {"SKOL PILSEN LATA 269": (3, "ex"), "MATCH": (2, "ex")}, PRODS)
-    assert m == {"SKOL PILSEN LATA 269": {1}, "MATCH": set()}
+    m = atualizar_grupos(arq, {"SKOL PILSEN LATA 269": (3, "ex"), "MEGA BRANDS": (2, "ex")}, PRODS)
+    assert m == {"SKOL PILSEN LATA 269": {1}, "MEGA BRANDS": set()}
     tab = pd.read_excel(arq, dtype=str).fillna("")
     assert list(tab["Origem"]) == ["automático", "PREENCHER"]
-    tab.loc[tab["Alvo"] == "MATCH", "Códigos"] = "1, 2"                                           # usuário preenche
+    tab.loc[tab["Alvo"] == "MEGA BRANDS", "Códigos"] = "1, 2"                                           # usuário preenche
     tab.to_excel(arq, index=False)
-    m = atualizar_grupos(arq, {"SKOL PILSEN LATA 269": (3, "ex"), "MATCH": (2, "ex"), "PEPSI LATA 350": (1, "ex")}, PRODS)
-    assert m["MATCH"] == {1, 2} and m["PEPSI LATA 350"] == {5}
+    m = atualizar_grupos(arq, {"SKOL PILSEN LATA 269": (3, "ex"), "MEGA BRANDS": (2, "ex"), "PEPSI LATA 350": (1, "ex")}, PRODS)
+    assert m["MEGA BRANDS"] == {1, 2} and m["PEPSI LATA 350"] == {5}
+
+
+def test_grupos_tarefas_preenche_linha_em_branco_quando_ha_sugestao(tmp_path):
+    arq = tmp_path / "grupos_tarefas.xlsx"
+    pd.DataFrame([{"Alvo": "MATCH", "Códigos": "", "Produtos": "", "Origem": "PREENCHER", "Tarefas": "2", "Exemplo": "ex"},
+                  {"Alvo": "MEGA BRANDS", "Códigos": "", "Produtos": "", "Origem": "PREENCHER", "Tarefas": "1", "Exemplo": "ex"}]
+                 ).to_excel(arq, index=False)
+    m = atualizar_grupos(arq, {"MATCH": (2, "ex"), "MEGA BRANDS": (1, "ex")}, PRODS)
+    assert m == {"MATCH": {11, 12}, "MEGA BRANDS": set()}
+    tab = pd.read_excel(arq, dtype=str).fillna("")
+    assert list(tab["Origem"]) == ["automático", "PREENCHER"]

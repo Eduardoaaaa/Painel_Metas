@@ -208,7 +208,9 @@ def sugerir_codigos(alvo: str, produtos: list[Prod]) -> list[int]:
         "RED BULL SABORES": lambda p: p.red_bull and not re.search(r"RED BULL BR LATA 250", p.nome),
         "BEATS": lambda p: "BEATS" in p.nome,
         "GATORADE": lambda p: "GATORADE" in p.nome, "H2OH": lambda p: "H2OH" in p.nome,
-        "MATCH": None, "MATCH LONG NECK": None, "MEGA BRANDS": None,   # grupos que só a revenda sabe
+        # Match = linha Beats Drinks (na base os produtos estão como "Beats")
+        "MATCH": lambda p: "BEATS" in p.nome, "MATCH LONG NECK": lambda p: "BEATS" in p.nome and ln(p),
+        "MEGA BRANDS": None,   # grupo que só a revenda sabe
     }
     for chave in (a, base, base.split(" (")[0]):
         if chave in regras:
@@ -240,17 +242,27 @@ def atualizar_grupos(caminho: Path, alvos: dict[str, tuple[int, str]], produtos:
     cols = ["Alvo", "Códigos", "Produtos", "Origem", "Tarefas", "Exemplo"]
     atual = pd.read_excel(caminho, dtype=str).fillna("") if caminho.exists() else pd.DataFrame(columns=cols)
     atual = atual.reindex(columns=cols, fill_value="")
-    conhecidos = set(atual["Alvo"].map(norm))
     nomes = {p.cod: p.nome for p in produtos}
+    def _linha(alvo, n, ex):
+        cods = sugerir_codigos(alvo, produtos)
+        return {"Alvo": alvo, "Códigos": ", ".join(map(str, cods)),
+                "Produtos": " | ".join(nomes[c].title() for c in cods[:40]) + (" | ..." if len(cods) > 40 else ""),
+                "Origem": "automático" if cods else "PREENCHER", "Tarefas": str(n), "Exemplo": ex}
+    # linhas ainda em branco (PREENCHER, sem códigos) ganham a sugestão se agora existir uma
+    mudou = False
+    for i, r in atual.iterrows():
+        if r["Origem"] == "PREENCHER" and not re.search(r"\d", str(r["Códigos"])):
+            nova = _linha(r["Alvo"], r["Tarefas"], r["Exemplo"])
+            if nova["Origem"] != "PREENCHER":
+                atual.loc[i] = nova
+                mudou = True
+    conhecidos = set(atual["Alvo"].map(norm))
     novos = []
     for alvo, (n, ex) in sorted(alvos.items(), key=lambda x: -x[1][0]):
         if alvo in conhecidos:
             continue
-        cods = sugerir_codigos(alvo, produtos)
-        novos.append({"Alvo": alvo, "Códigos": ", ".join(map(str, cods)),
-                      "Produtos": " | ".join(nomes[c].title() for c in cods[:40]) + (" | ..." if len(cods) > 40 else ""),
-                      "Origem": "automático" if cods else "PREENCHER", "Tarefas": str(n), "Exemplo": ex})
-    if novos or not caminho.exists():
+        novos.append(_linha(alvo, n, ex))
+    if novos or mudou or not caminho.exists():
         tab = pd.concat([atual, pd.DataFrame(novos, columns=cols)], ignore_index=True)
         _salvar_grupos(caminho, tab)
         atual = tab
