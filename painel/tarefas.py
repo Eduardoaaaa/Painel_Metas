@@ -304,9 +304,13 @@ def avaliar(tarefas: pd.DataFrame, vendas_dia: pd.DataFrame, grupos: dict[str, s
             historico: pd.DataFrame | None, dia: date) -> pd.DataFrame:
     """Uma linha por tarefa com status (1 feita, 0 não feita, -1 sem regra) e o progresso em texto.
     vendas_dia: pedidos válidos lançados no dia (cod_cliente, cod_produto, quant_venda, valor_liquido_item)."""
-    compras = {}
-    for c, g in vendas_dia.groupby("cod_cliente"):
+    compras, itens = {}, {}
+    v = vendas_dia.assign(numero_pedido=vendas_dia["numero_pedido"] if "numero_pedido" in vendas_dia.columns else "",
+                          desc_produto=vendas_dia["desc_produto"] if "desc_produto" in vendas_dia.columns
+                          else vendas_dia["cod_produto"].astype(str))
+    for c, g in v.groupby("cod_cliente"):
         compras[int(c)] = g.groupby("cod_produto").agg(cx=("quant_venda", "sum"), rs=("valor_liquido_item", "sum"))
+        itens[int(c)] = g
     hist = {}
     if historico is not None and len(historico):
         for c, g in historico.groupby("cliente"):
@@ -315,42 +319,72 @@ def avaliar(tarefas: pd.DataFrame, vendas_dia: pd.DataFrame, grupos: dict[str, s
     def fmt(v):
         return f"{v:,.0f}".replace(",", ".")
 
-    st, pr = [], []
-    for r in tarefas.itertuples(index=False):
+    def evid(pdv, cods=None):
+        """Pedidos e produtos do dia que validaram a tarefa: 'Pedido 123: 2 cx PRODUTO (R$ 150,00); ...'."""
+        g = itens.get(int(pdv))
+        if g is None:
+            return "", ""
+        if cods is not None:
+            g = g[g["cod_produto"].isin(cods)]
+        g = g.groupby(["numero_pedido", "cod_produto", "desc_produto"], as_index=False).agg(
+            cx=("quant_venda", "sum"), rs=("valor_liquido_item", "sum"))
+        peds = sorted({str(x) for x in g["numero_pedido"] if str(x)})
+        rs = lambda x: f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        partes = [f"Pedido {x.numero_pedido}: {fmt(x.cx)} cx {x.desc_produto} (cód {x.cod_produto}, R$ {rs(x.rs)})"
+                  for x in g.itertuples(index=False)]
+        return "; ".join(partes), ", ".join(peds)
+
+    def decidir(r):
+        """(status, progresso, códigos que valem como evidência ou None = qualquer produto; [] = sem evidência)."""
         reg = ler_enunciado(r.texto, r.qsol)
         ja = float(r.qcomp) if pd.notna(r.qcomp) else 0.0
         comp = compras.get(int(r.pdv))
         qualquer_produto = reg.tipo == "qualquer" and reg.alvo == "QUALQUER PRODUTO"
         cods = grupos.get(norm(reg.alvo)) if reg.tipo != "sem_regra" else None
         if r.completa:
-            st.append(1); pr.append("completa na planilha"); continue
+            return 1, "completa na planilha", []
         if reg.tipo == "sem_regra":
-            st.append(-1); pr.append("enunciado não reconhecido"); continue
+            return -1, "enunciado não reconhecido", []
         if not qualquer_produto and not cods:
-            st.append(-1); pr.append(f"sem produtos para '{reg.alvo}' na grupos_tarefas.xlsx"); continue
+            return -1, f"sem produtos para '{reg.alvo}' na grupos_tarefas.xlsx", []
         if qualquer_produto:
             ok = comp is not None and len(comp) > 0
-            st.append(int(ok)); pr.append("comprou no dia" if ok else "sem pedido no dia"); continue
+            return int(ok), ("comprou no dia" if ok else "sem pedido no dia"), None
         do_alvo = comp.loc[comp.index.isin(cods)] if comp is not None else None
         n_cx = float(do_alvo["cx"].sum()) if do_alvo is not None else 0.0
         n_rs = float(do_alvo["rs"].sum()) if do_alvo is not None else 0.0
         n_sku = int((do_alvo["cx"] > 0).sum()) if do_alvo is not None else 0
         if reg.tipo == "caixas":
-            tot = ja + n_cx; st.append(int(tot >= reg.meta - 1e-9)); pr.append(f"{fmt(tot)}/{fmt(reg.meta)} cx")
-        elif reg.tipo == "skus":
-            tot = ja + n_sku; st.append(int(tot >= reg.meta)); pr.append(f"{fmt(tot)}/{fmt(reg.meta)} SKUs")
-        elif reg.tipo == "reais":
-            tot = ja + n_rs; st.append(int(tot >= reg.meta - 1e-9)); pr.append(f"R$ {fmt(tot)}/{fmt(reg.meta)}")
-        elif reg.tipo == "qualquer":
-            st.append(int(n_sku > 0)); pr.append(f"{n_sku} SKU(s) no dia")
-        elif reg.tipo == "novo_sku":
-            vendidos = set(do_alvo.index[do_alvo["cx"] > 0]) if do_alvo is not None else set()
-            h = hist.get(int(r.pdv))
-            recentes = set(h.loc[h["data"] >= dia - timedelta(days=reg.dias), "cod"]) if h is not None else set()
-            novos = vendidos - recentes
-            st.append(int(len(novos) > 0)); pr.append(f"{len(novos)} SKU(s) novo(s)" + ("" if historico is not None else " (sem histórico)"))
-    out = tarefas.assign(st=st, pr=pr)
-    return out
+            tot = ja + n_cx; return int(tot >= reg.meta - 1e-9), f"{fmt(tot)}/{fmt(reg.meta)} cx", cods
+        if reg.tipo == "skus":
+            tot = ja + n_sku; return int(tot >= reg.meta), f"{fmt(tot)}/{fmt(reg.meta)} SKUs", cods
+        if reg.tipo == "reais":
+            tot = ja + n_rs; return int(tot >= reg.meta - 1e-9), f"R$ {fmt(tot)}/{fmt(reg.meta)}", cods
+        if reg.tipo == "qualquer":
+            return int(n_sku > 0), f"{n_sku} SKU(s) no dia", cods
+        # novo_sku
+        vendidos = set(do_alvo.index[do_alvo["cx"] > 0]) if do_alvo is not None else set()
+        h = hist.get(int(r.pdv))
+        recentes = set(h.loc[h["data"] >= dia - timedelta(days=reg.dias), "cod"]) if h is not None else set()
+        novos = vendidos - recentes
+        return (int(len(novos) > 0), f"{len(novos)} SKU(s) novo(s)" + ("" if historico is not None else " (sem histórico)"),
+                novos)
+
+    st, pr, ev, ped = [], [], [], []
+    for r in tarefas.itertuples(index=False):
+        s_, p_, cods = decidir(r)
+        st.append(s_); pr.append(p_)
+        if r.completa:
+            e, pd_ = "marcada como Completa na planilha de tarefas", ""
+        elif cods is None or len(cods):
+            e, pd_ = evid(r.pdv, cods)
+            ja = float(r.qcomp) if pd.notna(r.qcomp) else 0.0
+            if ja and s_ >= 0 and not p_.startswith(("comprou", "sem pedido")) and "novo" not in p_:
+                e = f"QTD Já Comprada na planilha: {fmt(ja)}" + ("; " + e if e else "")
+        else:
+            e, pd_ = "", ""
+        ev.append(e); ped.append(pd_)
+    return tarefas.assign(st=st, pr=pr, ev=ev, pedidos=ped)
 
 
 def alvos(tarefas: pd.DataFrame) -> dict[str, tuple[int, str]]:

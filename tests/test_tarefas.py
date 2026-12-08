@@ -106,3 +106,24 @@ def test_grupos_tarefas_preenche_linha_em_branco_quando_ha_sugestao(tmp_path):
     assert m == {"MATCH": {11, 12}, "MEGA BRANDS": set()}
     tab = pd.read_excel(arq, dtype=str).fillna("")
     assert list(tab["Origem"]) == ["automático", "PREENCHER"]
+
+
+def test_avaliar_guarda_evidencia_dos_pedidos():
+    t = pd.DataFrame([
+        tarefa("Auxilie na cobertura de 1 caixa(s) de SKOL PILSEN LATA 269.", qsol=1, qcomp=0),
+        tarefa("Auxilie na venda de 300 reais de CERVEJA no mês.", qsol=300, qcomp=150),
+        tarefa("Auxilie na cobertura de 1 caixa(s) de PEPSI LATA 350.", qsol=1, completa=True),
+        tarefa("Auxilie na cobertura de 1 caixa(s) de SKOL PILSEN LATA 269.", pdv=11, qsol=1),
+    ])
+    dia = pd.DataFrame([
+        {"cod_cliente": 10, "numero_pedido": "777", "cod_produto": 1, "desc_produto": "SKOL LT 269ML", "quant_venda": 2.0,
+         "valor_liquido_item": 1234.5},
+        {"cod_cliente": 10, "numero_pedido": "778", "cod_produto": 2, "desc_produto": "SKOL LATA 350ML", "quant_venda": 1.0,
+         "valor_liquido_item": 80.0}])
+    r = avaliar(t, dia, {"SKOL PILSEN LATA 269": {1}, "CERVEJA": {1, 2}, "PEPSI LATA 350": {5}}, None, DIA)
+    assert r["ev"].iloc[0] == "Pedido 777: 2 cx SKOL LT 269ML (cód 1, R$ 1.234,50)"
+    assert r["pedidos"].iloc[0] == "777"
+    assert r["ev"].iloc[1].startswith("QTD Já Comprada na planilha: 150; Pedido 777")
+    assert r["pedidos"].iloc[1] == "777, 778"
+    assert r["ev"].iloc[2] == "marcada como Completa na planilha de tarefas"
+    assert r["ev"].iloc[3] == "" and r["st"].iloc[3] == 0

@@ -222,7 +222,7 @@ def vendas_lancadas_no_dia(vendas: pd.DataFrame, dia: date) -> pd.DataFrame:
 def tarefas_do_dia(avaliadas: pd.DataFrame | None, vendas: pd.DataFrame) -> dict | None:
     """Formata as tarefas já avaliadas (painel/tarefas.py) para a página.
     Cada linha: s setor, c PDV, k categoria, i texto (índice em textos), f feita, t avaliada (0 = sem regra),
-    p cliente com pedido no dia, g progresso."""
+    p cliente com pedido no dia, g progresso, o pontos da tarefa, e evidência (só nas feitas)."""
     if avaliadas is None or not len(avaliadas):
         return None
     dia = avaliadas["visita"].iloc[0]
@@ -231,7 +231,9 @@ def tarefas_do_dia(avaliadas: pd.DataFrame | None, vendas: pd.DataFrame) -> dict
     compraram = set(vendas_lancadas_no_dia(vendas, dia)["cod_cliente"].astype(int))
     nomes_base = dict(zip(vendas["cod_cliente"].astype(int), vendas["nome_fantasia"])) if "nome_fantasia" in vendas.columns else {}
     linhas = [{"s": int(r.setor), "c": int(r.pdv), "k": r.categoria, "i": idx[r.texto], "f": int(r.st == 1),
-               "t": int(r.st >= 0), "p": int(r.pdv) in compraram, "g": r.pr}
+               "t": int(r.st >= 0), "p": int(r.pdv) in compraram, "g": r.pr,
+               "o": int(round(float(getattr(r, "pontos", 0) or 0))),
+               **({"e": r.ev} if r.st == 1 and getattr(r, "ev", "") else {})}
               for r in avaliadas.itertuples(index=False)]
     nomes = {str(c): nomes_base[c] for c in {x["c"] for x in linhas} if c in nomes_base}
     return {"dia": dia.isoformat(), "textos": textos, "linhas": linhas, "nomes": nomes}

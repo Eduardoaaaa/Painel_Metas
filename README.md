@@ -71,9 +71,16 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
   Ranking por vendedor (% feitas), quadro por categoria e, clicando no vendedor, cada tarefa de cada cliente com o
   progresso (ex.: "2/7 cx", "R$ 1.392/2.800") e o status.
 - **`grupos_tarefas.xlsx`** (criada pelo `gerar.py`): liga cada produto/grupo citado nas tarefas (coluna Alvo) aos
-  códigos de produto, com uma sugestão automática. **Linhas em amarelo (PREENCHER)** não têm sugestão (ex.: MATCH,
-  MEGA BRANDS): as tarefas delas ficam "sem regra" e fora da conta até você colocar os códigos. Pode corrigir qualquer
+  códigos de produto, com uma sugestão automática (MATCH = produtos Beats). **Linhas em amarelo (PREENCHER)** não têm
+  sugestão (ex.: MEGA BRANDS): as tarefas delas ficam "sem regra" e fora da conta até você colocar os códigos. Pode corrigir qualquer
   linha; o script só acrescenta alvos novos e não mexe nas existentes (apague a linha para refazer a sugestão).
+- **Pontos**: a coluna "Pontuação" da planilha de tarefas. O painel mostra os pontos das tarefas feitas no dia (card,
+  ranking, detalhe do vendedor, TV e PDF).
+- **`evidencias_tarefas_AAAA-MM.xlsx`** (criada pelo `gerar.py`, uma por mês): cada tarefa feita com data, vendedor,
+  cliente, pontos, número do pedido e os produtos/quantidades/valores que a validaram. Cada execução refaz só as
+  linhas do dia da base; os dias anteriores ficam guardados. A coluna "Situação na planilha" mostra se a tarefa
+  já estava Validada, Completa ou **Em aberto (em laranja)**: essas são as que podem precisar de contestação.
+  Abas "Resumo por vendedor" e "Pontos por dia". Guarde os arquivos dos meses anteriores (ficam fora do git).
 - **`historico_compras.xlsx`**: a primeira leitura demora ~1 min; depois fica guardada em `.historico_cache.pkl`
   até o arquivo mudar.
 - **Red Bull** (tipo "NAB e Mkp") conta em NAB (HL) **e** na meta de MKP (R$), mas **não** entra na distribuição MKP nem na venda MKP do dia (na distribuição ele conta no total).

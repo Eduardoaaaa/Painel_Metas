@@ -17,6 +17,7 @@ from painel.cripto import cifrar, pacote_usuarios
 from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_estoque, ler_metas, ler_metas_gv, ler_p2,
                           ler_historico, ler_produtos, ler_tarefas, ler_usuarios, ler_vendas)
 from painel.tarefas import avaliar_dia
+from painel import evidencias
 from painel.perfis import escopo_do_usuario, recorte
 
 MARCADOR = "/*__PAYLOAD__*/null"
@@ -190,6 +191,14 @@ def main() -> None:
               f"({t_f / t_tot:.0%}) em {len({(x['s'], x['c']) for x in tl})} PDVs" if t_tot else "  Tarefas: nenhuma avaliada no dia")
         if sem:
             print(f"! {sem} tarefa(s) sem regra: preencha os produtos em amarelo na grupos_tarefas.xlsx")
+    if tarefas is not None:
+        clientes = dict(zip(vendas["cod_cliente"].astype(int), vendas["nome_fantasia"]))             if "nome_fantasia" in vendas.columns else {}
+        reg = evidencias.registrar(pasta, tarefas, nomes, clientes)
+        if reg:
+            arq_ev, novas = reg
+            abertas = int((novas["Situação na planilha"] == "Em aberto na planilha").sum())
+            pts = f"{novas['Pontos'].sum():,.0f}".replace(",", ".")
+            print(f"  Evidências: {len(novas)} tarefa(s) feita(s), {pts} pts no dia -> {arq_ev.name}" + (f" ({abertas} ainda em aberto na planilha de tarefas)" if abertas else ""))
     print(f"  Dia: {fmt(d['rs'], 'R$')} | {fmt(d['hl'], 'HL')} | {d['pedidos']} pedidos | {d['clientes']} clientes")
     for a in dados["avisos"]:
         print(f"! {a}")

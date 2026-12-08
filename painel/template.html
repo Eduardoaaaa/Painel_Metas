@@ -89,7 +89,9 @@
   .rk.semv .rrow .cat { color: var(--text-2); font-size: .82rem; white-space: nowrap; }
   /* ---------- tarefas do dia ---------- */
   #rankTar { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
-  #rankTar .rkt .rrow, #rankTar .rkt .cab { grid-template-columns: 2.2rem minmax(0, 1fr) 18% 6.2rem 4.2rem 5.4rem; }
+  #rankTar .rkt .rrow, #rankTar .rkt .cab { grid-template-columns: 2.2rem minmax(0, 1fr) 16% 6.2rem 4.2rem 5rem 5.4rem; }
+  #rankTar .rrow .pts { color: var(--text); font-weight: 600; }
+  #detCorpo .ev { display: block; margin-top: 4px; font-size: .78rem; color: var(--text-2); }
   #rankTar .rkc .rrow, #rankTar .rkc .cab { grid-template-columns: minmax(0, 1fr) 30% 6.2rem 4.2rem; }
   #rankTar .rrow .pos { color: var(--muted); font-variant-numeric: tabular-nums; padding: 0; justify-content: flex-start; }
   #rankTar .rkt .cab > :nth-child(2), #rankTar .rkt .rrow > :nth-child(2),
@@ -349,7 +351,7 @@
     #rankSku .rrow { grid-template-columns: 2rem 1fr 1fr; }
     #rankSku .rrow .nm { grid-column: 2 / -1; }
     #rankSku .rrow .p { grid-column: 2; }
-    #rankTar .rkt .rrow { grid-template-columns: 2rem 1fr 1fr 1fr; }
+    #rankTar .rkt .rrow { grid-template-columns: 2rem 1fr 1fr 1fr 1fr; }
     #rankTar .rkt .rrow .nm { grid-column: 2 / -1; }
     #rankTar .rkt .rrow .p { grid-column: 2; }
     #rankTar .rkc .rrow { grid-template-columns: 1fr 1fr 1fr; }
@@ -852,19 +854,22 @@ const tarLinhas = () => (D.tarefas && D.tarefas.linhas) || [];
 const fDiaMes = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "—";
 function tarefasDe(vs) {
   const setores = new Set(vs.map(v => v.setor)), pdvs = new Set(), pos = new Set(), cat = {};
-  let t = 0, f = 0, sr = 0;
+  let t = 0, f = 0, sr = 0, pts = 0, ptsT = 0;
   for (const x of tarLinhas()) {
     if (!setores.has(x.s)) continue;
     t += x.t; f += x.f; sr += 1 - x.t;
+    if (x.t) ptsT += x.o || 0;
+    if (x.f) pts += x.o || 0;
     const k = `${x.s}:${x.c}`; pdvs.add(k); if (x.p) pos.add(k);
     const c = cat[x.k] || (cat[x.k] = { t: 0, f: 0 }); c.t += x.t; c.f += x.f;
   }
-  return { t, f, sr, pct: t ? f / t : null, pdvs: pdvs.size, pos: pos.size, cat };
+  return { t, f, sr, pct: t ? f / t : null, pdvs: pdvs.size, pos: pos.size, cat, pts, ptsT };
 }
 function tileTar(vs) {
   const g = tarefasDe(daEquipe(vs));
   return [`Tarefas feitas (${fDiaMes(D.tarefas.dia)})`,
-          `<span style="white-space:nowrap">${nf0.format(g.f)}<small> de ${nf0.format(g.t)} · ${fPct(g.pct)}</small></span>`];
+          `<span style="white-space:nowrap">${nf0.format(g.f)}<small> de ${nf0.format(g.t)} · ${fPct(g.pct)}</small></span>` +
+          `<small style="display:block;font-size:.8rem;color:var(--text-2)">${nf0.format(g.pts)} pts no dia</small>`];
 }
 function renderTarefas(vs) {
   const sec = document.getElementById("secTar");
@@ -875,10 +880,11 @@ function renderTarefas(vs) {
   const linha = (pos, nome, x, cls, attrs = "") => `<div class="rrow ${cls}" ${attrs}><span class="pos">${pos}</span><span class="nm">${nome}</span>
     <span class="bw"><span class="mbar" title="${x.f} de ${x.t}"><i style="width:${(x.pct || 0) * 100}%;background:var(--k-tar)"></i></span></span>
     <span class="p" data-l="Feitas">${nf0.format(x.f)}<small class="muted"> / ${nf0.format(x.t)}</small></span>
-    <span class="v" data-l="%">${fPct(x.pct)}</span><span class="v" data-l="PDVs c/ pedido" title="PDVs com pedido no dia / PDVs com tarefa">${x.pos}/${x.pdvs}</span></div>`;
+    <span class="v" data-l="%">${fPct(x.pct)}</span><span class="v pts" data-l="Pontos" title="Pontos das tarefas feitas / pontos de todas as tarefas do dia">${nf0.format(x.pts)}</span>
+    <span class="v" data-l="PDVs c/ pedido" title="PDVs com pedido no dia / PDVs com tarefa">${x.pos}/${x.pdvs}</span></div>`;
   let h = `<article class="rk rkt" style="--k:var(--k-tar)"><h2><i class="dot"></i>Ranking por vendedor <small>% de tarefas feitas</small></h2>
-    <div class="rk-tot"><strong>${fPct(g.pct)}</strong><span class="sec">${nf0.format(g.f)} de ${nf0.format(g.t)} tarefas feitas · ${g.pos} de ${g.pdvs} PDVs com tarefa compraram no dia${g.sr ? ` · ${nf0.format(g.sr)} sem regra (fora da conta)` : ""}</span></div>
-    <div class="cab"><span>#</span><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span><span>Progresso</span><span>Feitas / total</span><span>%</span><span>PDVs</span></div>`;
+    <div class="rk-tot"><strong>${fPct(g.pct)}</strong><span class="sec">${nf0.format(g.f)} de ${nf0.format(g.t)} tarefas feitas · <b>${nf0.format(g.pts)} pts</b> de ${nf0.format(g.ptsT)} · ${g.pos} de ${g.pdvs} PDVs com tarefa compraram no dia${g.sr ? ` · ${nf0.format(g.sr)} sem regra (fora da conta)` : ""}</span></div>
+    <div class="cab"><span>#</span><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span><span>Progresso</span><span>Feitas / total</span><span>%</span><span>Pontos</span><span>PDVs</span></div>`;
   if (!vendSel) {
     const mesas = [...new Set(eq.map(v => v.mesa))].filter(m => D.mesas[m]);
     for (const m of mesas) h += linha("", `${esc(nomeMesa(m))} <small>${esc(D.mesas[m].gerente)}</small>`, tarefasDe(eq.filter(v => v.mesa === m)), "mesa");
@@ -921,18 +927,19 @@ function abrirTarefasVendedor(setor) {
   const corpo = `<div class="skufil" style="margin:0 0 10px">` +
       [["todas", "Todas"], ["feitas", "Feitas"], ["faltam", "Faltam"]].map(([k, t]) =>
         `<button data-f="${k}" class="${tarFiltro === k ? "on" : ""}">${t}</button>`).join("") + `</div>` +
-    (lista.length ? `<table class="resp"><thead><tr><th>Tarefa</th><th>Categoria</th><th>Progresso</th><th>Status</th></tr></thead><tbody>` +
+    (lista.length ? `<table class="resp"><thead><tr><th>Tarefa</th><th>Categoria</th><th>Progresso</th><th>Pontos</th><th>Status</th></tr></thead><tbody>` +
       lista.map(c => {
         const ts = c.ts.filter(ver).sort((a, b) => b.f - a.f || b.t - a.t || CATS_TAR.indexOf(a.k) - CATS_TAR.indexOf(b.k));
         if (!ts.length) return "";
-        return `<tr class="grp"><td colspan="4"><b>${nomes[c.c] ? esc(nomes[c.c]) : "Cliente"}</b> <span class="muted">${c.c}</span> ·
+        return `<tr class="grp"><td colspan="5"><b>${nomes[c.c] ? esc(nomes[c.c]) : "Cliente"}</b> <span class="muted">${c.c}</span> ·
             ${c.f} de ${c.t} feitas · ${c.p ? `<span class="st-good">comprou no dia</span>` : `<span class="muted">sem pedido no dia</span>`}</td></tr>` +
-          ts.map(x => `<tr><td class="tx">${esc(D.tarefas.textos[x.i])}</td><td data-l="Categoria">${x.k}</td>
-            <td data-l="Progresso" class="num pr">${esc(x.g)}</td><td data-l="Status">${st(x)}</td></tr>`).join("");
+          ts.map(x => `<tr><td class="tx">${esc(D.tarefas.textos[x.i])}${x.e ? `<span class="ev">Evidência: ${esc(x.e)}</span>` : ""}</td><td data-l="Categoria">${x.k}</td>
+            <td data-l="Progresso" class="num pr">${esc(x.g)}</td><td data-l="Pontos" class="num">${x.f ? `<b>${nf0.format(x.o || 0)}</b>` : `<span class="muted">${nf0.format(x.o || 0)}</span>`}</td>
+            <td data-l="Status">${st(x)}</td></tr>`).join("");
       }).join("") + "</tbody></table>"
     : `<div class="vazio">Nenhuma tarefa para a visita de ${fDiaMes(D.tarefas.dia)}.</div>`);
   abrirDet(`${v.setor} · ${v.nome} · tarefas do dia`,
-    `${esc(v.mesa)} · visita de ${fDiaMes(D.tarefas.dia)} · ${g.f} de ${g.t} feitas (${fPct(g.pct)}) · ${g.pos} de ${g.pdvs} clientes compraram no dia${g.sr ? ` · ${g.sr} sem regra` : ""}`, corpo);
+    `${esc(v.mesa)} · visita de ${fDiaMes(D.tarefas.dia)} · ${g.f} de ${g.t} feitas (${fPct(g.pct)}) · ${nf0.format(g.pts)} pts · ${g.pos} de ${g.pdvs} clientes compraram no dia${g.sr ? ` · ${g.sr} sem regra` : ""}`, corpo);
   document.querySelectorAll("#detCorpo .skufil button").forEach(b => b.onclick = () => { tarFiltro = b.dataset.f; abrirTarefasVendedor(setor); });
 }
 
@@ -1538,10 +1545,10 @@ function tabelaSku(vs) {
 function tabelaTarefas(vs) {
   const eq = daEquipe(vs), g = tarefasDe(eq);
   const ord = eq.map(v => ({ v, x: tarefasDe([v]) })).filter(o => o.x.t).sort((a, b) => (b.x.pct ?? -1) - (a.x.pct ?? -1));
-  return `<table class="tsku"><thead><tr><th>#</th><th>Vendedor</th><th>Feitas</th><th>Tarefas</th><th>%</th><th>PDVs c/ pedido</th></tr></thead><tbody>` +
+  return `<table class="tsku"><thead><tr><th>#</th><th>Vendedor</th><th>Feitas</th><th>Tarefas</th><th>%</th><th>Pontos</th><th>PDVs c/ pedido</th></tr></thead><tbody>` +
     ord.map((o, i) => `<tr><td>${i + 1}º</td><td class="nome">${o.v.setor} · ${esc(o.v.nome)}</td><td><b>${o.x.f}</b></td><td>${o.x.t}</td>
-      <td>${fPct(o.x.pct)}</td><td>${o.x.pos} de ${o.x.pdvs}</td></tr>`).join("") +
-    `<tr class="tot"><td></td><td>Total</td><td><b>${g.f}</b></td><td>${g.t}</td><td>${fPct(g.pct)}</td><td>${g.pos} de ${g.pdvs}</td></tr></tbody></table>`;
+      <td>${fPct(o.x.pct)}</td><td><b>${nf0.format(o.x.pts)}</b></td><td>${o.x.pos} de ${o.x.pdvs}</td></tr>`).join("") +
+    `<tr class="tot"><td></td><td>Total</td><td><b>${g.f}</b></td><td>${g.t}</td><td>${fPct(g.pct)}</td><td><b>${nf0.format(g.pts)}</b></td><td>${g.pos} de ${g.pdvs}</td></tr></tbody></table>`;
 }
 function tabelaMkp(vs) {
   const eq = daEquipe(vs), tot = vendaMkp(eq);
@@ -1576,7 +1583,7 @@ function relVendedor(v, comClientes) {
       MKP ${k.mkp}${lib ? ` de ${lib.mkp} (${pctLib(k.mkp, lib.mkp)})` : ""}</p>`; }
   if (D.tarefas) {
     const g = tarefasDe([v]);
-    h += `<h2>Tarefas da visita de ${fDiaMes(D.tarefas.dia)}</h2><p class="sku-l">${g.f} de ${g.t} feitas (${fPct(g.pct)}) ·
+    h += `<h2>Tarefas da visita de ${fDiaMes(D.tarefas.dia)}</h2><p class="sku-l">${g.f} de ${g.t} feitas (${fPct(g.pct)}) · ${nf0.format(g.pts)} pts ·
       ${g.pos} de ${g.pdvs} clientes com tarefa compraram no dia · ` +
       CATS_TAR.filter(k => g.cat[k]).map(k => `${k} ${g.cat[k].f}/${g.cat[k].t}`).join(" · ") + `</p>`;
   }

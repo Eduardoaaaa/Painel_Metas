@@ -284,7 +284,8 @@ CAT_TAREFA = {"BEER": "Cerveja", "NAB": "NAB", "MKTPLACE": "MKP", "MATCH": "Matc
 
 def ler_tarefas(caminho: str | Path) -> pd.DataFrame:
     """Exportação de tarefas (tarefas.xlsx): uma linha por tarefa de PDV.
-    Devolve visita (date), pdv, setor, categoria (Cerveja, NAB, MKP, Match ou Outras) e completa (bool)."""
+    Devolve visita (date), pdv, setor, categoria (Cerveja, NAB, MKP, Match ou Outras), completa (bool),
+    texto, qsol, qcomp, pontos (Pontuação), validada (bool), tipo_tarefa (mensal/diária) e id_task."""
     t = pd.read_excel(caminho)
     t.columns = [normalizar(c) for c in t.columns]
     falta = {"data_visita", "pdv", "setor"} - set(t.columns)
@@ -305,7 +306,11 @@ def ler_tarefas(caminho: str | Path) -> pd.DataFrame:
                         "pdv": pd.to_numeric(t["pdv"], errors="coerce"),
                         "setor": pd.to_numeric(t["setor"], errors="coerce"),
                         "categoria": cat.astype(str), "completa": completa.astype(bool),
-                        "texto": texto_orig(t), "qsol": num("qtd_solicitada"), "qcomp": num("qtd_ja_comprada")})
+                        "texto": texto_orig(t), "qsol": num("qtd_solicitada"), "qcomp": num("qtd_ja_comprada"),
+                        "pontos": num("pontuacao").fillna(0),
+                        "validada": num("validada").fillna(0) >= 1,
+                        "tipo_tarefa": t["mensal_diaria"].astype("string").fillna("") if "mensal_diaria" in t.columns else "",
+                        "id_task": t["id_task_pool"].astype("string").fillna("") if "id_task_pool" in t.columns else ""})
     out = out.dropna(subset=["visita", "pdv", "setor"])
     out["pdv"] = out["pdv"].astype(int)
     out["setor"] = out["setor"].astype(int)
