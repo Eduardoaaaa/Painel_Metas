@@ -127,3 +127,24 @@ def test_avaliar_guarda_evidencia_dos_pedidos():
     assert r["pedidos"].iloc[1] == "777, 778"
     assert r["ev"].iloc[2] == "marcada como Completa na planilha de tarefas"
     assert r["ev"].iloc[3] == "" and r["st"].iloc[3] == 0
+
+
+def test_produto_ja_comprado_no_mes_nao_conta_de_novo():
+    t = pd.DataFrame([
+        tarefa("Auxilie o PDV a comprar 2 SKUs distintos de CERVEJA no mês.", qsol=2, qcomp=0),
+        tarefa("Auxilie na cobertura de 1 caixa(s) de SKOL PILSEN LATA 269.", qsol=1, qcomp=0),
+        tarefa("Auxilie na venda de 300 reais de CERVEJA no mês.", qsol=300, qcomp=150),
+    ])
+    dia = pd.DataFrame([
+        {"cod_cliente": 10, "numero_pedido": "777", "cod_produto": 1, "desc_produto": "SKOL LT 269ML", "quant_venda": 2.0,
+         "valor_liquido_item": 120.0},
+        {"cod_cliente": 10, "numero_pedido": "777", "cod_produto": 2, "desc_produto": "SKOL LATA 350ML", "quant_venda": 1.0,
+         "valor_liquido_item": 80.0}])
+    # Skol 269 já veio num pedido do mês; a compra de hoje (data do dia) não é "antes"
+    mes = pd.DataFrame([{"cliente": 10, "cod": 1, "produto": "SKOL LT 269", "data": date(2026, 12, 3)},
+                        {"cliente": 10, "cod": 2, "produto": "SKOL 350", "data": DIA}])
+    r = avaliar(t, dia, {"CERVEJA": {1, 2}, "SKOL PILSEN LATA 269": {1}}, None, DIA, mes)
+    assert list(r["st"]) == [0, 0, 1]
+    assert list(r["pr"]) == ["1/2 SKUs", "0/1 cx", "R$ 350/300"]          # R$ continua somando
+    assert r["ev"].iloc[0].endswith("Não contam (já comprados no mês): SKOL LT 269ML (cód 1)")
+    assert "SKOL LATA 350ML" in r["ev"].iloc[0]

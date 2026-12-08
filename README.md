@@ -74,6 +74,10 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
   códigos de produto, com uma sugestão automática (MATCH = produtos Beats). **Linhas em amarelo (PREENCHER)** não têm
   sugestão (ex.: MEGA BRANDS): as tarefas delas ficam "sem regra" e fora da conta até você colocar os códigos. Pode corrigir qualquer
   linha; o script só acrescenta alvos novos e não mexe nas existentes (apague a linha para refazer a sugestão).
+- **`compras_mes.xlsx`** (aceita também `compas_mes.xlsx`; notas do mês, mesmo layout do histórico): o produto que o
+  cliente já comprou num pedido anterior do mês **não conta de novo** nas tarefas de caixas, SKUs distintos, qualquer
+  SKU e SKU novo (nas de R$ o valor continua somando). A evidência mostra "Não contam (já comprados no mês): ...".
+  Atualize o arquivo junto com a base de vendas.
 - **Pontos**: a coluna "Pontuação" da planilha de tarefas. O painel mostra os pontos das tarefas feitas no dia (card,
   ranking, detalhe do vendedor, TV e PDF).
 - **`evidencias_tarefas_AAAA-MM.xlsx`** (criada pelo `gerar.py`, uma por mês): cada tarefa feita com data, vendedor,

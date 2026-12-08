@@ -301,7 +301,7 @@ def _salvar_grupos(caminho: Path, tab: pd.DataFrame) -> None:
 
 # ---------------------------------------------------------------- avaliação
 def avaliar(tarefas: pd.DataFrame, vendas_dia: pd.DataFrame, grupos: dict[str, set[int]],
-            historico: pd.DataFrame | None, dia: date) -> pd.DataFrame:
+            historico: pd.DataFrame | None, dia: date, mes: pd.DataFrame | None = None) -> pd.DataFrame:
     """Uma linha por tarefa com status (1 feita, 0 não feita, -1 sem regra) e o progresso em texto.
     vendas_dia: pedidos válidos lançados no dia (cod_cliente, cod_produto, quant_venda, valor_liquido_item)."""
     compras, itens = {}, {}
@@ -311,6 +311,12 @@ def avaliar(tarefas: pd.DataFrame, vendas_dia: pd.DataFrame, grupos: dict[str, s
     for c, g in v.groupby("cod_cliente"):
         compras[int(c)] = g.groupby("cod_produto").agg(cx=("quant_venda", "sum"), rs=("valor_liquido_item", "sum"))
         itens[int(c)] = g
+    # compras do mês antes do dia (compras_mes.xlsx): produto já comprado no mês não conta de novo nas tarefas
+    # de caixas, SKUs distintos, qualquer SKU e SKU novo (nas de R$ o valor continua somando)
+    ja_mes: dict[int, set[int]] = {}
+    if mes is not None and len(mes):
+        for c, g in mes[mes["data"] < dia].groupby("cliente"):
+            ja_mes[int(c)] = set(g["cod"].astype(int))
     hist = {}
     if historico is not None and len(historico):
         for c, g in historico.groupby("cliente"):
@@ -351,9 +357,15 @@ def avaliar(tarefas: pd.DataFrame, vendas_dia: pd.DataFrame, grupos: dict[str, s
             ok = comp is not None and len(comp) > 0
             return int(ok), ("comprou no dia" if ok else "sem pedido no dia"), None
         do_alvo = comp.loc[comp.index.isin(cods)] if comp is not None else None
+        repetidos = set()
+        if do_alvo is not None and reg.tipo != "reais":
+            repetidos = set(do_alvo.index) & ja_mes.get(int(r.pdv), set())
+            do_alvo = do_alvo.loc[~do_alvo.index.isin(repetidos)]
+        excl[0] = repetidos
         n_cx = float(do_alvo["cx"].sum()) if do_alvo is not None else 0.0
         n_rs = float(do_alvo["rs"].sum()) if do_alvo is not None else 0.0
         n_sku = int((do_alvo["cx"] > 0).sum()) if do_alvo is not None else 0
+        cods = set(cods) - repetidos
         if reg.tipo == "caixas":
             tot = ja + n_cx; return int(tot >= reg.meta - 1e-9), f"{fmt(tot)}/{fmt(reg.meta)} cx", cods
         if reg.tipo == "skus":
@@ -371,7 +383,10 @@ def avaliar(tarefas: pd.DataFrame, vendas_dia: pd.DataFrame, grupos: dict[str, s
                 novos)
 
     st, pr, ev, ped = [], [], [], []
+    excl = [set()]
+    nome_prod = dict(zip(v["cod_produto"], v["desc_produto"]))
     for r in tarefas.itertuples(index=False):
+        excl[0] = set()
         s_, p_, cods = decidir(r)
         st.append(s_); pr.append(p_)
         if r.completa:
@@ -383,6 +398,8 @@ def avaliar(tarefas: pd.DataFrame, vendas_dia: pd.DataFrame, grupos: dict[str, s
                 e = f"QTD Já Comprada na planilha: {fmt(ja)}" + ("; " + e if e else "")
         else:
             e, pd_ = "", ""
+        if excl[0] and not r.completa:
+            e = (e + "; " if e else "") + "Não contam (já comprados no mês): " +                 ", ".join(f"{nome_prod.get(c, c)} (cód {c})" for c in sorted(excl[0]))
         ev.append(e); ped.append(pd_)
     return tarefas.assign(st=st, pr=pr, ev=ev, pedidos=ped)
 
@@ -401,7 +418,7 @@ def alvos(tarefas: pd.DataFrame) -> dict[str, tuple[int, str]]:
 
 
 def avaliar_dia(tarefas: pd.DataFrame, vendas: pd.DataFrame, produtos: pd.DataFrame, arq_grupos: Path,
-                historico: pd.DataFrame | None, ref: date) -> pd.DataFrame | None:
+                historico: pd.DataFrame | None, ref: date, mes: pd.DataFrame | None = None) -> pd.DataFrame | None:
     """Tarefas da visita do dia avaliadas pelo enunciado (st 1 feita, 0 não, -1 sem regra)."""
     from painel.calculo import dia_das_tarefas, vendas_lancadas_no_dia
     dia = dia_das_tarefas(tarefas, ref)
@@ -409,4 +426,4 @@ def avaliar_dia(tarefas: pd.DataFrame, vendas: pd.DataFrame, produtos: pd.DataFr
         return None
     t = tarefas[tarefas["visita"] == dia].reset_index(drop=True)
     grupos = atualizar_grupos(arq_grupos, alvos(tarefas), produtos_para_regras(produtos, vendas))
-    return avaliar(t, vendas_lancadas_no_dia(vendas, dia), grupos, historico, dia)
+    return avaliar(t, vendas_lancadas_no_dia(vendas, dia), grupos, historico, dia, mes)

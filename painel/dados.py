@@ -279,6 +279,35 @@ def ler_historico(caminho: str | Path) -> pd.DataFrame:
     return h
 
 
+def ler_compras_mes(caminho: str | Path) -> pd.DataFrame:
+    """compras_mes.xlsx (notas do mês, mesmo layout do histórico): cliente, cod, produto e data do pedido.
+    Só vendas (tipo 51) sem motivo de cancelamento; status A (atendida) e E (emitida) contam.
+    data = Data Captura Pedido (ou Dt. Operacao quando a captura vem zerada)."""
+    m = pd.read_excel(caminho)
+    m.columns = [str(c).strip() for c in m.columns]
+    m = m.loc[:, ~m.columns.duplicated()]
+    m.columns = [normalizar(c) for c in m.columns]
+    m = m.loc[:, ~pd.Index(m.columns).duplicated()]
+    falta = {"tipo_movto", "cliente", "produto"} - set(m.columns)
+    if falta:
+        raise ValueError(f"{Path(caminho).name} sem a(s) coluna(s): {', '.join(sorted(falta))}")
+    m = m[pd.to_numeric(m["tipo_movto"], errors="coerce") == 51]
+    if "mot_cancelamento" in m.columns:
+        m = m[m["mot_cancelamento"].astype(str).str.strip().isin(["", "nan", "None"])]
+    data = pd.to_datetime(m.get("data_captura_pedido"), errors="coerce") if "data_captura_pedido" in m.columns         else pd.Series(pd.NaT, index=m.index)
+    if "dt_operacao" in m.columns:
+        data = data.fillna(pd.to_datetime(m["dt_operacao"], errors="coerce"))
+    desc = next((c for c in m.columns if c.startswith("descri")), None)
+    out = pd.DataFrame({"cliente": pd.to_numeric(m["cliente"], errors="coerce"),
+                        "cod": pd.to_numeric(m["produto"], errors="coerce"),
+                        "produto": m[desc].astype(str).str.strip() if desc else "",
+                        "data": data.dt.date})
+    out = out.dropna(subset=["cliente", "cod", "data"])
+    out["cliente"] = out["cliente"].astype(int)
+    out["cod"] = out["cod"].astype(int)
+    return out.drop_duplicates(["cliente", "cod", "data"]).reset_index(drop=True)
+
+
 CAT_TAREFA = {"BEER": "Cerveja", "NAB": "NAB", "MKTPLACE": "MKP", "MATCH": "Match"}
 
 

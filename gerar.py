@@ -15,7 +15,7 @@ from pathlib import Path
 from painel.calculo import _categoria_produto, calendario_padrao, itens_do_dia, montar_dados, proxima_entrega, venda_mkp
 from painel.cripto import cifrar, pacote_usuarios
 from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_estoque, ler_metas, ler_metas_gv, ler_p2,
-                          ler_historico, ler_produtos, ler_tarefas, ler_usuarios, ler_vendas)
+                          ler_compras_mes, ler_historico, ler_produtos, ler_tarefas, ler_usuarios, ler_vendas)
 from painel.tarefas import avaliar_dia
 from painel import evidencias
 from painel.perfis import escopo_do_usuario, recorte
@@ -118,9 +118,14 @@ def main() -> None:
         else:
             historico = None
             print("! historico_compras.xlsx não encontrado: tarefas 'sem compra há N meses' contam qualquer SKU novo.")
+        # compras_mes.xlsx (aceita também compas_mes.xlsx): produto já comprado no mês não conta de novo
+        arq_mes = next((pasta / n for n in ("compras_mes.xlsx", "compas_mes.xlsx") if (pasta / n).exists()), None)
+        mes = ler_compras_mes(arq_mes) if arq_mes else None
+        if mes is None:
+            print("! compras_mes.xlsx não encontrado: produto já comprado no mês pode contar de novo nas tarefas.")
         atual_base = datetime.fromtimestamp(arq_vendas.stat().st_mtime)
         tarefas = avaliar_dia(ler_tarefas(arq_tarefas), vendas, produtos, pasta / "grupos_tarefas.xlsx",
-                              historico, atual_base.date())
+                              historico, atual_base.date(), mes)
     else:
         print("! tarefas.xlsx não encontrado: painel sem as tarefas do dia.")
     dias = obter_calendario(pasta, proxima_entrega(vendas))
