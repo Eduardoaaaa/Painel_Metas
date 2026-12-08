@@ -27,6 +27,7 @@ As bases (CSV/Excel) **nunca** vão para o GitHub.
 | `estoque_dia.csv` | Produtos liberados para venda no dia (exportado do CORA): código, descrição e saldo disponível. Opcional: sem ele a distribuição sai sem % e sem a lista de produtos sem venda |
 | `volume_P2.xlsx` | Produtos de cada grupo P2 (coluna `Embal 13`: NAB ZERO, PEPSI P2) |
 | `calendario.xlsx` | **Dias de entrega do mês**, coluna `Data`, informados à mão |
+| `tarefas.xlsx` | Opcional. Exportação das tarefas dos PDVs (aceita também o nome `terafas.xlsx`): Data Visita, Pdv, Setor, Categoria, Texto da Tarefa, Completa |
 | `usuarios.xlsx` | Opcional. **Login por pessoa**: cada um vê só o que o perfil permite (ver abaixo). Sem ela, vale a senha única do `senha.txt` |
 
 Na primeira execução do mês, se `calendario.xlsx` não existir, o script cria um modelo com segunda a
@@ -55,6 +56,12 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
 - Entram só itens de **VENDA**. Trocas, bonificações e remessas ficam fora. Pedidos **cancelados** e **rejeitados** também ficam fora.
 - Só conta a **próxima data de entrega** da base (a menor). Pedidos agendados para datas seguintes não entram.
 - **Projetado = REAL (metas.xlsx) + venda do dia**. % = Projetado ÷ Meta. Falta = Meta − Projetado.
+- **Tarefas do dia:** tarefas com Data Visita igual ao dia da base de vendas (sem tarefa nesse dia, o último dia antes dele).
+  A tarefa conta como **feita** quando o cliente tem pedido válido lançado no dia (`data_entrada` da base) com produto
+  da categoria dela: BEER e MATCH pela cerveja, NAB por NAB ou Red Bull, MKTPLACE por MKP ou Red Bull; tarefas sem
+  categoria de cerveja ("SKUs distintos de cerveja", Corona) pela cerveja e as demais por qualquer compra. Também conta
+  se a planilha já trouxer **Completa = 1**. É uma estimativa: a exportação não traz a conclusão em tempo real.
+  Ranking por vendedor (% feitas), quadro por categoria e, clicando no vendedor, os clientes com tarefa.
 - **Red Bull** (tipo "NAB e Mkp") conta em NAB (HL) **e** na meta de MKP (R$), mas **não** entra na distribuição MKP nem na venda MKP do dia (na distribuição ele conta no total).
 - **Pedidos bloqueados** contam na venda do dia, mas aparecem em "Pedidos em risco".
 - **Itens em FALTA** (Situação atend. item) saem da venda do dia e aparecem em "Faltas da próxima entrega".
@@ -91,6 +98,7 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
   | `?tv=detalhe&mesa=b&tela=extras` | Detalhe da Mesa B **parado** nas metas extras |
   | `?tv=detalhe&tela=teto` | Detalhe **parado** nas metas em % (Devolução, Contas a receber e Cobertura Match) |
   | `?tv=detalhe&tela=sku` | Detalhe **parado** na distribuição de SKUs e produtos sem venda |
+  | `?tv=detalhe&tela=tarefas` | Detalhe **parado** nas tarefas do dia |
   | `?tv=detalhe&tela=mkp` | Detalhe **parado** na venda MKP do dia (ranking e produtos) |
 
   - Na barra de escolha, o painel de detalhe tem também **Tela: Alternar a cada 30 s / Fixa: metas principais / Fixa: metas extras**.

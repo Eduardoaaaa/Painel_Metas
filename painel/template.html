@@ -15,7 +15,7 @@
     --k-cerveja: #3987e5; --k-nab: #9085e9; --k-mkp: #199e70;
     --k-force: #d95926; --k-zero: #d55181; --k-pepsi: #c98500;
     --k-devol: #5aa9b8; --k-contas: #a77fd6; --k-he: #c08a4e; --k-cob: #7fae3e;
-    --k-sku: #45b5c9; --k-sem: #8d8c84;
+    --k-sku: #45b5c9; --k-sem: #8d8c84; --k-tar: #d9a13b;
     --radius: 10px; --gap: 14px;
     font-size: 15px;
   }
@@ -71,7 +71,7 @@
   .kv span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
   .kv .hl { color: var(--text); font-weight: 600; }
 
-  .strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--gap); margin-bottom: var(--gap); }
+  .strip { display: grid; grid-template-columns: repeat(var(--ntile, 7), minmax(0, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
   .tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
   .tile div { color: var(--text-2); font-size: .85rem; }
   .tile strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
@@ -87,6 +87,15 @@
   .rk.semv .lista { max-height: 560px; overflow: auto; }
   .rk.semv .rrow > :first-child { display: block; text-align: left; padding-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rk.semv .rrow .cat { color: var(--text-2); font-size: .82rem; white-space: nowrap; }
+  /* ---------- tarefas do dia ---------- */
+  #rankTar { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  #rankTar .rkt .rrow, #rankTar .rkt .cab { grid-template-columns: 2.2rem minmax(0, 1fr) 18% 6.2rem 4.2rem 5.4rem; }
+  #rankTar .rkc .rrow, #rankTar .rkc .cab { grid-template-columns: minmax(0, 1fr) 30% 6.2rem 4.2rem; }
+  #rankTar .rrow .pos { color: var(--muted); font-variant-numeric: tabular-nums; padding: 0; justify-content: flex-start; }
+  #rankTar .rkt .cab > :nth-child(2), #rankTar .rkt .rrow > :nth-child(2),
+  #rankTar .rkc .cab > :first-child, #rankTar .rkc .rrow > :first-child { border-left: 0; padding-left: 0; justify-content: flex-start; }
+  #rankTar .rrow.mesa .pos { visibility: hidden; }
+  #rankTar .rkc .nota { margin-top: 12px; font-size: .8rem; color: var(--muted); line-height: 1.4; }
   /* ---------- venda MKP do dia ---------- */
   #rankMkp { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
   #rankMkp .rkm .rrow, #rankMkp .rkm .cab { grid-template-columns: 2.2rem minmax(0, 1fr) 16% 6.4rem 3.8rem 3.4rem; }
@@ -202,7 +211,8 @@
     display: flex; justify-content: space-between; align-items: baseline; color: var(--text-2); }
   .tvk .tvmesa strong { font-size: 26px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tvk .tvmesa span { white-space: nowrap; margin-right: 6px; }
-  .tvdia { display: grid; grid-template-columns: repeat(7, 1fr); gap: 18px; }
+  .tvdia { display: grid; grid-template-columns: repeat(var(--ntile, 7), minmax(0, 1fr)); gap: 16px; }
+  .tvdia[style*="--ntile: 8"] strong { font-size: 32px; }
   .tvdia div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 20px;
     font-size: 20px; color: var(--text-2); }
   .tvdia strong { display: block; font-size: 38px; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -228,7 +238,7 @@
   body.tv-det #app { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; max-width: none;
     padding: 22px 30px; overflow: hidden; transform-origin: 0 0; }
   body.tv-det .cards, body.tv-det .rank { grid-template-columns: repeat(3, 1fr); }
-  body.tv-det .strip { grid-template-columns: repeat(7, 1fr); }
+  body.tv-det .strip { grid-template-columns: repeat(var(--ntile, 7), minmax(0, 1fr)); }
   body.tv-det header .grow { display: block; }
   body.tv-det .tabs { width: auto; }
   body.tv-det .rrow, body.tv-det .rk .cab { grid-template-columns: minmax(0, 1fr) 13% 4rem 4.8rem 4.8rem 5rem; row-gap: 0; }
@@ -247,7 +257,15 @@
   body.tv-det .rrow { padding: 3px 4px; }
   body.tv-det .grid3 .panel { padding: 10px 14px; }
   body.tv-det .grid3 td, body.tv-det .grid3 th { padding: 3px 6px; }
-  body.tv-det:not([data-pag="4"]) #secSku, body.tv-det:not([data-pag="5"]) #secMkp { display: none; }
+  body.tv-det:not([data-pag="4"]) #secSku, body.tv-det:not([data-pag="5"]) #secMkp,
+  body.tv-det:not([data-pag="6"]) #secTar { display: none; }
+  body.tv-det[data-pag="6"] .cards, body.tv-det[data-pag="6"] .strip, body.tv-det[data-pag="6"] #rank,
+  body.tv-det[data-pag="6"] .grid3, body.tv-det[data-pag="6"] #extras, body.tv-det[data-pag="6"] #extras2 { display: none; }
+  body.tv-det[data-pag="6"] .rrow { padding: 12px 4px; font-size: 1.05rem; }
+  body.tv-det[data-pag="6"] .rk { padding: 14px 16px 8px; }
+  body.tv-det[data-pag="6"] .rk-tot strong { font-size: 3rem; }
+  body.tv-det[data-pag="6"] .mbar { height: 16px; }
+  body.tv-det[data-pag="6"] .rk h2 { font-size: 1.4rem; }
   body.tv-det[data-pag="5"] .cards, body.tv-det[data-pag="5"] .strip, body.tv-det[data-pag="5"] #rank,
   body.tv-det[data-pag="5"] .grid3, body.tv-det[data-pag="5"] #extras, body.tv-det[data-pag="5"] #extras2 { display: none; }
   body.tv-det[data-pag="5"] .rrow { padding: 12px 4px; font-size: 1.05rem; }
@@ -315,7 +333,7 @@
     #rankSku { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 900px) {
-    .cards, .grid2, .rank, #rank2, #rank3, #rankSku, #rankMkp { grid-template-columns: 1fr; }
+    .cards, .grid2, .rank, #rank2, #rank3, #rankSku, #rankMkp, #rankTar { grid-template-columns: 1fr; }
     .strip { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 700px) {
@@ -328,6 +346,10 @@
     #rankSku .rrow { grid-template-columns: 2rem 1fr 1fr; }
     #rankSku .rrow .nm { grid-column: 2 / -1; }
     #rankSku .rrow .p { grid-column: 2; }
+    #rankTar .rkt .rrow { grid-template-columns: 2rem 1fr 1fr 1fr; }
+    #rankTar .rkt .rrow .nm { grid-column: 2 / -1; }
+    #rankTar .rkt .rrow .p { grid-column: 2; }
+    #rankTar .rkc .rrow { grid-template-columns: 1fr 1fr 1fr; }
     #rankMkp .rkm .rrow { grid-template-columns: 2rem 1fr 1fr 1fr; }
     #rankMkp .rkm .rrow .nm { grid-column: 2 / -1; }
     #rankMkp .rkm .rrow .p { grid-column: 2; }
@@ -482,6 +504,11 @@
     <div class="rank" id="rankMkp"></div>
   </section>
 
+  <section id="secTar">
+    <div class="extras-tit"><h2>Tarefas do dia</h2><span class="muted" id="tarInfo"></span></div>
+    <div class="rank" id="rankTar"></div>
+  </section>
+
   <section class="grid3">
     <div class="panel"><h2>Faltas da próxima entrega <span class="muted" id="faltasQtd" style="font-weight:400"></span></h2><div id="faltas"></div></div>
   </section>
@@ -502,7 +529,7 @@
 <nav id="tvSel" aria-label="Escolher painel da TV">
   <div><span>Painel</span><button data-modo="resumo">Resumo</button><button data-modo="detalhe">Detalhe por vendedor</button></div>
   <div id="tvSelMesa"><span>Mesa</span></div>
-  <div id="tvSelTela"><span>Tela</span><button data-tela="alternar">Alternar a cada 30 s</button><button data-tela="principais">Fixa: metas principais</button><button data-tela="extras">Fixa: metas extras</button><button data-tela="teto">Fixa: metas em %</button><button data-tela="sku">Fixa: distribuição</button><button data-tela="mkp">Fixa: venda MKP</button></div>
+  <div id="tvSelTela"><span>Tela</span><button data-tela="alternar">Alternar a cada 30 s</button><button data-tela="principais">Fixa: metas principais</button><button data-tela="extras">Fixa: metas extras</button><button data-tela="teto">Fixa: metas em %</button><button data-tela="sku">Fixa: distribuição</button><button data-tela="mkp">Fixa: venda MKP</button><button data-tela="tarefas">Fixa: tarefas</button></div>
 </nav>
 
 <div id="det" role="dialog" aria-modal="true">
@@ -570,7 +597,7 @@ let D = null, aba = "GERAL", vendSel = "", pagina = 1;
 // ?tv ou ?tv=resumo -> resumo fixo; ?tv=detalhe -> painel com vendedores. &mesa=geral|a|b|rodizio
 const TV_MODO = (params.get("tv") || "").toLowerCase() === "detalhe" ? "detalhe" : "resumo";
 // detalhe: &tela=principais|extras deixa a tela parada; sem o parâmetro alterna a cada 30 s
-const TV_TELA = { principais: 1, extras: 2, teto: 3, sku: 4, mkp: 5 }[(params.get("tela") || "").toLowerCase()] || 0;
+const TV_TELA = { principais: 1, extras: 2, teto: 3, sku: 4, mkp: 5, tarefas: 6 }[(params.get("tela") || "").toLowerCase()] || 0;
 
 /* ---------------- formatação ---------------- */
 const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
@@ -813,6 +840,87 @@ function abrirSkuVendedor(setor, filtro) {
   document.getElementById("verCli").onclick = () => abrirVendedor(setor);
 }
 
+/* ---------------- tarefas do dia ----------------
+   Feita = o cliente tem pedido lançado no dia da visita com produto da categoria da tarefa
+   (Match conta pela cerveja; Red Bull vale para NAB e MKP), ou a tarefa já veio completa na planilha. */
+const CATS_TAR = ["Cerveja", "NAB", "MKP", "Match", "Outras"];
+const tarLinhas = () => (D.tarefas && D.tarefas.linhas) || [];
+const fDiaMes = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "—";
+function tarefasDe(vs) {
+  const setores = new Set(vs.map(v => v.setor)), pdvs = new Set(), pos = new Set(), cat = {};
+  let t = 0, f = 0;
+  for (const x of tarLinhas()) {
+    if (!setores.has(x.s)) continue;
+    t += x.t; f += x.f;
+    const k = `${x.s}:${x.c}`; pdvs.add(k); if (x.p) pos.add(k);
+    const c = cat[x.k] || (cat[x.k] = { t: 0, f: 0 }); c.t += x.t; c.f += x.f;
+  }
+  return { t, f, pct: t ? f / t : null, pdvs: pdvs.size, pos: pos.size, cat };
+}
+function tileTar(vs) {
+  const g = tarefasDe(daEquipe(vs));
+  return [`Tarefas feitas (${fDiaMes(D.tarefas.dia)})`,
+          `<span style="white-space:nowrap">${nf0.format(g.f)}<small> de ${nf0.format(g.t)} · ${fPct(g.pct)}</small></span>`];
+}
+function renderTarefas(vs) {
+  const sec = document.getElementById("secTar");
+  if (!D.tarefas) { sec.style.display = "none"; return; }
+  const eq = daEquipe(vs), g = tarefasDe(eq);
+  document.getElementById("tarInfo").textContent = `Visita de ${fDiaMes(D.tarefas.dia)} · feita = cliente com pedido lançado no dia ` +
+    `com produto da categoria da tarefa${TV ? "" : " · clique num vendedor para ver os clientes"}`;
+  const linha = (pos, nome, x, cls, attrs = "") => `<div class="rrow ${cls}" ${attrs}><span class="pos">${pos}</span><span class="nm">${nome}</span>
+    <span class="bw"><span class="mbar" title="${x.f} de ${x.t}"><i style="width:${(x.pct || 0) * 100}%;background:var(--k-tar)"></i></span></span>
+    <span class="p" data-l="Feitas">${nf0.format(x.f)}<small class="muted"> / ${nf0.format(x.t)}</small></span>
+    <span class="v" data-l="%">${fPct(x.pct)}</span><span class="v" data-l="PDVs c/ pedido" title="PDVs com pedido no dia / PDVs com tarefa">${x.pos}/${x.pdvs}</span></div>`;
+  let h = `<article class="rk rkt" style="--k:var(--k-tar)"><h2><i class="dot"></i>Ranking por vendedor <small>% de tarefas feitas</small></h2>
+    <div class="rk-tot"><strong>${fPct(g.pct)}</strong><span class="sec">${nf0.format(g.f)} de ${nf0.format(g.t)} tarefas feitas · ${g.pos} de ${g.pdvs} PDVs com tarefa compraram no dia</span></div>
+    <div class="cab"><span>#</span><span>${vendSel ? "Vendedor" : "Mesa / vendedor"}</span><span>Progresso</span><span>Feitas / total</span><span>%</span><span>PDVs</span></div>`;
+  if (!vendSel) {
+    const mesas = [...new Set(eq.map(v => v.mesa))].filter(m => D.mesas[m]);
+    for (const m of mesas) h += linha("", `${esc(nomeMesa(m))} <small>${esc(D.mesas[m].gerente)}</small>`, tarefasDe(eq.filter(v => v.mesa === m)), "mesa");
+    if (mesas.length) h += `<div class="sep"></div>`;
+  }
+  const ord = eq.map(v => ({ v, x: tarefasDe([v]) })).filter(o => o.x.t || vendSel)
+    .sort((a, b) => (b.x.pct ?? -1) - (a.x.pct ?? -1) || b.x.f - a.x.f);
+  h += ord.length ? ord.map((o, k) => linha(`${k + 1}º`, `<small>${o.v.setor}</small>${esc(o.v.nome)}`, o.x, TV ? "" : "click",
+                                         `data-s="${o.v.setor}" title="${esc(o.v.nome)} · ${esc(o.v.mesa)}"`)).join("")
+                  : `<div class="vazio">Nenhuma tarefa para a visita de ${fDiaMes(D.tarefas.dia)}.</div>`;
+  h += `</article><article class="rk rkc" style="--k:var(--k-tar)"><h2><i class="dot"></i>Por categoria</h2>
+    <div class="rk-tot"><strong>${nf0.format(g.t)}</strong><span class="sec">tarefas na visita de ${fDiaMes(D.tarefas.dia)}</span></div>
+    <div class="cab"><span>Categoria</span><span>Progresso</span><span>Feitas / total</span><span>%</span></div>` +
+    CATS_TAR.filter(k => g.cat[k]).map(k => {
+      const c = g.cat[k], p = c.t ? c.f / c.t : null;
+      return `<div class="rrow"><span>${k}</span><span class="bw"><span class="mbar"><i style="width:${(p || 0) * 100}%;background:var(--k-tar)"></i></span></span>
+        <span class="p" data-l="Feitas">${nf0.format(c.f)}<small class="muted"> / ${nf0.format(c.t)}</small></span><span class="v" data-l="%">${fPct(p)}</span></div>`;
+    }).join("") +
+    `<div class="nota">Estimativa pelo pedido do dia: a tarefa conta como feita quando o cliente tem pedido lançado no dia com produto da categoria dela
+     (Match pela cerveja; Red Bull vale para NAB e MKP) ou quando já vem completa na planilha de tarefas.</div></article>`;
+  const el = document.getElementById("rankTar");
+  sec.style.display = "";
+  el.innerHTML = h;
+  if (!TV) el.querySelectorAll(".rkt .rrow.click").forEach(e => e.onclick = () => abrirTarefasVendedor(+e.dataset.s));
+}
+/* clientes com tarefa do vendedor: feitas por categoria e se comprou no dia */
+function abrirTarefasVendedor(setor) {
+  const v = D.vendedores.find(x => x.setor === setor), cli = new Map();
+  for (const x of tarLinhas()) {
+    if (x.s !== setor) continue;
+    const c = cli.get(x.c) || { c: x.c, n: x.n, p: x.p, t: 0, f: 0, cat: [] };
+    c.t += x.t; c.f += x.f; c.cat.push(x); cli.set(x.c, c);
+  }
+  const lista = [...cli.values()].sort((a, b) => b.p - a.p || b.f - a.f || b.t - a.t);
+  const g = tarefasDe([v]);
+  const corpo = lista.length ? `<table class="resp"><thead><tr><th>Cliente</th><th>Comprou no dia</th><th>Feitas</th><th>Por categoria</th></tr></thead><tbody>` +
+    lista.map(c => `<tr><td>${c.n ? esc(c.n) : "Cliente"} <span class="muted">${c.c}</span></td>
+      <td data-l="Comprou no dia">${c.p ? `<span class="st-good">✓ Sim</span>` : `<span class="muted">Não</span>`}</td>
+      <td data-l="Feitas" class="num">${c.f} / ${c.t}</td>
+      <td data-l="Por categoria">${c.cat.sort((a, b) => CATS_TAR.indexOf(a.k) - CATS_TAR.indexOf(b.k))
+        .map(x => `<span class="${x.f ? "st-good" : "muted"}">${x.k} ${x.f}/${x.t}</span>`).join(" · ")}</td></tr>`).join("") + "</tbody></table>"
+    : `<div class="vazio">Nenhuma tarefa para a visita de ${fDiaMes(D.tarefas.dia)}.</div>`;
+  abrirDet(`${v.setor} · ${v.nome} · tarefas do dia`,
+    `${esc(v.mesa)} · visita de ${fDiaMes(D.tarefas.dia)} · ${g.f} de ${g.t} feitas (${fPct(g.pct)}) · ${g.pos} de ${g.pdvs} clientes compraram no dia`, corpo);
+}
+
 /* ---------------- venda MKP do dia ---------------- */
 let mkpSel = null, mkpOrdem = "rs";
 /* MKP (sem Red Bull) vendido para a próxima entrega: por setor e por produto */
@@ -968,6 +1076,7 @@ function render() {
   renderRank("rank3", vs, INVERSOS, true);
   renderSku(vs);
   renderMkp(vs);
+  renderTarefas(vs);
   renderFaltas(fs);
 }
 
@@ -1001,7 +1110,9 @@ function renderStrip(d, fs, vs) {
   const frs = fs.reduce((a, f) => a + f.rs, 0);
   const t = [["Faturamento do dia", fRS(d.rs)], ["Volume do dia", fHL(d.hl) + " HL"], ["Pedidos", nf0.format(d.pedidos)],
              ["Clientes positivados", nf0.format(d.clientes)], ["Ticket médio", fRS(d.ticket)],
-             [`Faltas (${fs.length} ite${fs.length === 1 ? "m" : "ns"})`, fRS(frs), fs.length ? "st-critical" : ""], tileSku(vs)];
+             [`Faltas (${fs.length} ite${fs.length === 1 ? "m" : "ns"})`, fRS(frs), fs.length ? "st-critical" : ""], tileSku(vs),
+             ...(D.tarefas ? [tileTar(vs)] : [])];
+  document.getElementById("strip").style.setProperty("--ntile", t.length);
   document.getElementById("strip").innerHTML =
     t.map(([a, b, c]) => `<div class="tile"><div>${a}</div><strong class="${c || ""}">${b}</strong></div>`).join("");
 }
@@ -1175,7 +1286,8 @@ function renderTv(mesa) {
   const t = [["Faturamento do dia", fRS(d.rs)], ["Volume do dia", fHL(d.hl) + " HL"], ["Pedidos", nf0.format(d.pedidos)],
              ["Clientes positivados", nf0.format(d.clientes)], ["Ticket médio", fRS(d.ticket)],
              [`Faltas (${fs.length} ite${fs.length === 1 ? "m" : "ns"})`, `<span class="${fs.length ? "st-critical" : ""}">${fRS(frs)}</span>`],
-             tileSku(vs)];
+             tileSku(vs), ...(D.tarefas ? [tileTar(vs)] : [])];
+  document.getElementById("tvDia").style.setProperty("--ntile", t.length);
   document.getElementById("tvDia").innerHTML = t.map(([a, b]) => `<div>${a}<strong>${b}</strong></div>`).join("");
 }
 
@@ -1200,7 +1312,7 @@ function blocoTeto(n, x, mesa, mesas) {
     <div class="tvmesas${mesa === "GERAL" ? "" : " empilhado"}">${rodape}</div></article>`;
 }
 
-/* Detalhe por vendedor: cada mesa tem 5 telas (metas principais, extras, metas em %, distribuição e venda MKP). */
+/* Detalhe por vendedor: cada mesa tem 6 telas (metas principais, extras, metas em %, distribuição, venda MKP e tarefas). */
 function irTela(t) {
   aba = t[0]; pagina = t[1];
   document.body.dataset.pag = pagina;
@@ -1225,7 +1337,7 @@ function montarSeletor(mesa) {
   boxMesa.innerHTML = `<span>Mesa</span>` + opcoes.map(m =>
     `<button data-mesa="${esc(param(m))}" class="${m === mesa ? "on" : ""}">${esc(nomeMesa(m))}</button>`).join("");
   sel.querySelectorAll("[data-modo]").forEach(b => b.classList.toggle("on", b.dataset.modo === TV_MODO));
-  const telaAtual = ["alternar", "principais", "extras", "teto", "sku", "mkp"][TV_TELA];
+  const telaAtual = ["alternar", "principais", "extras", "teto", "sku", "mkp", "tarefas"][TV_TELA];
   sel.querySelectorAll("[data-tela]").forEach(b => b.classList.toggle("on", b.dataset.tela === telaAtual));
   document.getElementById("tvSelTela").style.display = TV_MODO === "detalhe" ? "" : "none";
   sel.onclick = e => {
@@ -1268,7 +1380,8 @@ function modoTv() {
     return;
   }
   const mesas = mesa === "RODIZIO" ? ["GERAL", ...Object.keys(D.mesas)] : [mesa];
-  const telas = mesas.flatMap(a => TV_TELA ? [[a, TV_TELA]] : [[a, 1], [a, 2], [a, 3], [a, 4], [a, 5]]);
+  const telas = mesas.flatMap(a => TV_TELA ? [[a, TV_TELA]]
+    : [[a, 1], [a, 2], [a, 3], [a, 4], [a, 5], ...(D.tarefas ? [[a, 6]] : [])]);
   let i = 0, t0 = Date.now();
   irTela(telas[0]);
   const prog = document.getElementById("tvProg");
@@ -1393,6 +1506,7 @@ function relMesa(m) {
     <h2>Vendedores (ordenados por % de Cerveja)</h2>${tabVend}
     <h2>Distribuição de SKUs (ranking)</h2>${tabelaSku(vs)}
     <h2>Venda MKP do dia (ranking por setor)</h2>${tabelaMkp(vs)}${produtosMkp(vs, "Produtos MKP vendidos")}
+    ${D.tarefas ? `<h2>Tarefas da visita de ${fDiaMes(D.tarefas.dia)} (ranking)</h2>${tabelaTarefas(vs)}` : ""}
     ${listaSemVenda(vs)}${rodRel()}</section>`;
 }
 
@@ -1405,6 +1519,14 @@ function tabelaSku(vs) {
       <td><b>${o.k.mkp}</b></td><td>${pctLib(o.k.mkp, lib && lib.mkp)}</td></tr>`).join("") +
     `<tr class="tot"><td></td><td>Total${lib ? ` (liberados sem MKP: ${lib.total} · MKP ${lib.mkp})` : ""}</td><td><b>${g.total}</b></td><td>${pctLib(g.total, lib && lib.total)}</td>
       <td><b>${g.mkp}</b></td><td>${pctLib(g.mkp, lib && lib.mkp)}</td></tr></tbody></table>`;
+}
+function tabelaTarefas(vs) {
+  const eq = daEquipe(vs), g = tarefasDe(eq);
+  const ord = eq.map(v => ({ v, x: tarefasDe([v]) })).filter(o => o.x.t).sort((a, b) => (b.x.pct ?? -1) - (a.x.pct ?? -1));
+  return `<table class="tsku"><thead><tr><th>#</th><th>Vendedor</th><th>Feitas</th><th>Tarefas</th><th>%</th><th>PDVs c/ pedido</th></tr></thead><tbody>` +
+    ord.map((o, i) => `<tr><td>${i + 1}º</td><td class="nome">${o.v.setor} · ${esc(o.v.nome)}</td><td><b>${o.x.f}</b></td><td>${o.x.t}</td>
+      <td>${fPct(o.x.pct)}</td><td>${o.x.pos} de ${o.x.pdvs}</td></tr>`).join("") +
+    `<tr class="tot"><td></td><td>Total</td><td><b>${g.f}</b></td><td>${g.t}</td><td>${fPct(g.pct)}</td><td>${g.pos} de ${g.pdvs}</td></tr></tbody></table>`;
 }
 function tabelaMkp(vs) {
   const eq = daEquipe(vs), tot = vendaMkp(eq);
@@ -1437,6 +1559,12 @@ function relVendedor(v, comClientes) {
   { const k = skuDe([v]), lib = liberados();
     h += `<h2>Distribuição de SKUs</h2><p class="sku-l">${k.total} SKUs sem MKP${lib ? ` de ${lib.total} liberados (${pctLib(k.total, lib.total)})` : ""} ·
       MKP ${k.mkp}${lib ? ` de ${lib.mkp} (${pctLib(k.mkp, lib.mkp)})` : ""}</p>`; }
+  if (D.tarefas) {
+    const g = tarefasDe([v]);
+    h += `<h2>Tarefas da visita de ${fDiaMes(D.tarefas.dia)}</h2><p class="sku-l">${g.f} de ${g.t} feitas (${fPct(g.pct)}) ·
+      ${g.pos} de ${g.pdvs} clientes com tarefa compraram no dia · ` +
+      CATS_TAR.filter(k => g.cat[k]).map(k => `${k} ${g.cat[k].f}/${g.cat[k].t}`).join(" · ") + `</p>`;
+  }
   h += produtosMkp([v], "Produtos MKP vendidos no dia");
   if (comClientes) {
     const cs = D.clientes.filter(c => c.setor === v.setor).sort((a, b) => b.rs - a.rs);

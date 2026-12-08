@@ -15,7 +15,7 @@ from pathlib import Path
 from painel.calculo import _categoria_produto, calendario_padrao, itens_do_dia, montar_dados, proxima_entrega, venda_mkp
 from painel.cripto import cifrar, pacote_usuarios
 from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_estoque, ler_metas, ler_metas_gv, ler_p2,
-                          ler_produtos, ler_usuarios, ler_vendas)
+                          ler_produtos, ler_tarefas, ler_usuarios, ler_vendas)
 from painel.perfis import escopo_do_usuario, recorte
 
 MARCADOR = "/*__PAYLOAD__*/null"
@@ -56,7 +56,7 @@ def fmt(v: float | None, unidade: str) -> str:
     return f"{v:,.1f} HL".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def pacote_multi(arq, salt, vendas, produtos, metas, equipe, dias, atualizado, p2, gv, estoque) -> dict:
+def pacote_multi(arq, salt, vendas, produtos, metas, equipe, dias, atualizado, p2, gv, estoque, tarefas) -> dict:
     """usuarios.xlsx: cada login abre só o recorte do seu perfil."""
     try:
         usuarios = ler_usuarios(arq)
@@ -72,7 +72,8 @@ def pacote_multi(arq, salt, vendas, produtos, metas, equipe, dias, atualizado, p
             cat = _categoria_produto(produtos)
             est = estoque[estoque["cod"].map(lambda c: cat.get(c) in ("MKP", "NAB e MKP"))]
         try:
-            recortes[esc] = recorte(esc, vendas, produtos, metas, equipe, dias, atualizado, p2=p2, gv=gv, estoque=est)
+            recortes[esc] = recorte(esc, vendas, produtos, metas, equipe, dias, atualizado, p2=p2, gv=gv, estoque=est,
+                                    tarefas=tarefas)
         except ValueError as e:
             donos = ", ".join(u["login"] for u in lista if u["escopo"] == esc)
             sys.exit(f"usuarios.xlsx ({donos}): {e}")
@@ -104,17 +105,23 @@ def main() -> None:
     estoque = ler_estoque(arq_estoque) if arq_estoque.exists() else None
     if estoque is None:
         print("! estoque_dia.csv não encontrado: distribuição sem % do estoque e sem a lista de produtos sem venda.")
+    # tarefas.xlsx (aceita também o nome terafas.xlsx)
+    arq_tarefas = next((pasta / n for n in ("tarefas.xlsx", "terafas.xlsx") if (pasta / n).exists()), None)
+    tarefas = ler_tarefas(arq_tarefas) if arq_tarefas else None
+    if tarefas is None:
+        print("! tarefas.xlsx não encontrado: painel sem as tarefas do dia.")
     dias = obter_calendario(pasta, proxima_entrega(vendas))
     atualizado = datetime.fromtimestamp(arq_vendas.stat().st_mtime)
 
-    dados = montar_dados(vendas, produtos, metas, equipe, dias, atualizado, p2=p2, gv=gv, estoque=estoque)
+    dados = montar_dados(vendas, produtos, metas, equipe, dias, atualizado, p2=p2, gv=gv, estoque=estoque,
+                         tarefas=tarefas)
     arq_salt = pasta / ".painel_salt"
     if not arq_salt.exists():
         arq_salt.write_bytes(os.urandom(16))
     arq_usuarios = pasta / "usuarios.xlsx"
     if arq_usuarios.exists():
         payload = pacote_multi(arq_usuarios, arq_salt.read_bytes(), vendas, produtos, metas, equipe, dias, atualizado,
-                               p2, gv, estoque)
+                               p2, gv, estoque, tarefas)
     else:
         senha = obter_senha(pasta)
         publico = {k: v for k, v in dados.items() if k not in FORA_DO_PAINEL}
@@ -162,6 +169,12 @@ def main() -> None:
     top = sorted((v for v in dados["vendedores"] if v["mesa"] != "OUTROS"), key=lambda v: -v["sku"]["total"])[:3]
     if top:
         print("  Mais SKUs: " + " | ".join(f"{v['setor']} {v['nome']} {v['sku']['total']}" for v in top))
+    tar = dados.get("tarefas")
+    if tar:
+        tl = tar["linhas"]
+        t_tot, t_f = sum(x["t"] for x in tl), sum(x["f"] for x in tl)
+        print(f"  Tarefas da visita de {datetime.fromisoformat(tar['dia']):%d/%m}: {t_f} de {t_tot} feitas "
+              f"({t_f / t_tot:.0%}) em {len({(x['s'], x['c']) for x in tl})} PDVs" if t_tot else "  Tarefas: nenhuma no dia")
     print(f"  Dia: {fmt(d['rs'], 'R$')} | {fmt(d['hl'], 'HL')} | {d['pedidos']} pedidos | {d['clientes']} clientes")
     for a in dados["avisos"]:
         print(f"! {a}")

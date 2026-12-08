@@ -19,7 +19,8 @@ def escopo_do_usuario(perfil: str, acesso: str) -> str:
     return "mkp"
 
 
-def recorte(escopo: str, vendas, produtos, metas, equipe, dias, atualizado, p2=None, gv=None, estoque=None) -> dict:
+def recorte(escopo: str, vendas, produtos, metas, equipe, dias, atualizado, p2=None, gv=None, estoque=None,
+            tarefas=None) -> dict:
     """Monta o painel só com o que o escopo permite. A próxima entrega é sempre a da base inteira."""
     prox = proxima_entrega(vendas)
     if escopo == "tudo":
@@ -42,9 +43,12 @@ def recorte(escopo: str, vendas, produtos, metas, equipe, dias, atualizado, p2=N
         cat = _categoria_produto(produtos)
         cods = {c for c, k in cat.items() if k in ("MKP", "NAB e MKP")}  # meta MKP inclui Red Bull
         v, m, e, g = vendas[vendas["cod_produto"].isin(cods)], metas[metas["kpi"] == "MKP"], equipe, None
+        if tarefas is not None:
+            tarefas = tarefas[tarefas["categoria"] == "MKP"]
     else:
         raise ValueError(f"escopo desconhecido: {escopo}")
-    dados = montar_dados(v, produtos, m, e, dias, atualizado, p2=p2, gv=g, estoque=estoque, prox=prox)
+    dados = montar_dados(v, produtos, m, e, dias, atualizado, p2=p2, gv=g, estoque=estoque, prox=prox,
+                         tarefas=tarefas)
     publico = {k: x for k, x in dados.items() if k not in FORA_DO_PAINEL}
     publico["escopo"] = escopo.split(":")[0]
     return publico

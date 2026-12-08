@@ -228,6 +228,48 @@ def ler_estoque(caminho: str | Path) -> pd.DataFrame:
     return out.drop_duplicates("cod").reset_index(drop=True)
 
 
+def _data_excel(serie: pd.Series) -> pd.Series:
+    """Data vinda do Excel: datetime de verdade, texto ISO (2026-12-08) ou brasileiro (08/12/2026)."""
+    if pd.api.types.is_datetime64_any_dtype(serie):
+        return serie.dt.date
+    txt = serie.astype("string").str.strip()
+    iso = txt.str.match(r"^\d{4}-\d{2}-\d{2}").fillna(False)
+    out = pd.to_datetime(txt.where(~iso), dayfirst=True, errors="coerce")
+    out = out.fillna(pd.to_datetime(txt.where(iso).str[:10], format="%Y-%m-%d", errors="coerce"))
+    return out.dt.date
+
+
+CAT_TAREFA = {"BEER": "Cerveja", "NAB": "NAB", "MKTPLACE": "MKP", "MATCH": "Match"}
+
+
+def ler_tarefas(caminho: str | Path) -> pd.DataFrame:
+    """Exportação de tarefas (tarefas.xlsx): uma linha por tarefa de PDV.
+    Devolve visita (date), pdv, setor, categoria (Cerveja, NAB, MKP, Match ou Outras) e completa (bool)."""
+    t = pd.read_excel(caminho)
+    t.columns = [normalizar(c) for c in t.columns]
+    falta = {"data_visita", "pdv", "setor"} - set(t.columns)
+    if falta:
+        raise ValueError(f"{Path(caminho).name} sem a(s) coluna(s): {', '.join(sorted(falta))}")
+    t = t.dropna(subset=["data_visita", "pdv", "setor"]).copy()
+    cat = t["categoria"].astype("string").str.strip().str.upper().map(CAT_TAREFA) if "categoria" in t.columns \
+        else pd.Series(pd.NA, index=t.index, dtype="string")
+    texto = t["texto_da_tarefa"].astype("string").str.upper().fillna("") if "texto_da_tarefa" in t.columns \
+        else pd.Series("", index=t.index)
+    # sem categoria: as de cerveja (SKUs distintos de cerveja, missão Corona) contam como Cerveja
+    cerveja = texto.str.contains("CERVEJA|CORONA", regex=True)
+    cat = cat.where(cat.notna(), cerveja.map({True: "Cerveja", False: "Outras"}))
+    completa = pd.to_numeric(t["completa"], errors="coerce").fillna(0) >= 1 if "completa" in t.columns \
+        else pd.Series(False, index=t.index)
+    out = pd.DataFrame({"visita": _data_excel(t["data_visita"]),
+                        "pdv": pd.to_numeric(t["pdv"], errors="coerce"),
+                        "setor": pd.to_numeric(t["setor"], errors="coerce"),
+                        "categoria": cat.astype(str), "completa": completa.astype(bool)})
+    out = out.dropna(subset=["visita", "pdv", "setor"])
+    out["pdv"] = out["pdv"].astype(int)
+    out["setor"] = out["setor"].astype(int)
+    return out.reset_index(drop=True)
+
+
 def ler_p2(caminho: str | Path) -> pd.DataFrame:
     """Produtos de NAB Zero P2 e Pepsi P2 (coluna 'Embal 13' do volume_P2.xlsx)."""
     p = pd.read_excel(caminho)

@@ -177,3 +177,20 @@ def test_ler_estoque(tmp_path):
                      "347;SUKITA PET 1L;Caixa;1;307;0;12;295\n1164;SUKITA UVA LATA;Caixa;1;572;572;0;0\n").encode("utf-8-sig"))
     e = ler_estoque(arq)
     assert list(e.cod) == [347, 1164] and e.saldo.tolist() == [295, 0] and e.nome[0] == "SUKITA PET 1L"
+
+
+def test_ler_tarefas(tmp_path):
+    from painel.dados import ler_tarefas
+    arq = tmp_path / "tarefas.xlsx"
+    pd.DataFrame([
+        ["Dez/26", "2026-12-08", "123", 1, 105, "BEER", "x", "0"],
+        ["Dez/26", "2026-12-08", "124", 2, 201, "MKTPLACE", "x", "1"],
+        ["Dez/26", "2026-12-08", "125", 2, 201, None, "[GANHE 1000 PONTOS] 5 SKUs DISTINTOS DE CERVEJA", "0"],
+        ["Dez/26", "2026-12-08", "126", 2, 201, None, "Outra coisa", "0"],
+        [None, None, None, None, None, None, None, None],
+    ], columns=["Mês/ Ano", "Data Visita", "Pdv", "GV", "Setor", "Categoria", "Texto da Tarefa", "Completa"]
+    ).to_excel(arq, index=False)
+    t = ler_tarefas(arq)
+    assert list(t["categoria"]) == ["Cerveja", "MKP", "Cerveja", "Outras"]
+    assert list(t["completa"]) == [False, True, False, False]
+    assert list(t["pdv"]) == [123, 124, 125, 126] and t["visita"].iloc[0].isoformat() == "2026-12-08"
