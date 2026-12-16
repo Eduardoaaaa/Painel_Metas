@@ -30,6 +30,8 @@ As bases (CSV/Excel) **nunca** vão para o GitHub.
 | `tarefas.xlsx` | Opcional. Exportação das tarefas dos PDVs (aceita também o nome `terafas.xlsx`): Data Visita, Pdv, Setor, Categoria, Texto da Tarefa, QTD Solicitada, QTD Já Comprada, Completa |
 | `historico_compras.xlsx` | Opcional. Notas de venda dos últimos meses: usado nas tarefas "sem compra há N meses" |
 | `grupos_tarefas.xlsx` | Criada pelo `gerar.py`: produtos de cada produto/grupo citado nas tarefas (revise as linhas em amarelo) |
+| `SCORE5.xlsx` | Opcional. Base fechada do Score 5: CHAVE PDV, RN, BASE (CORE ou HIGH END), NOME PDV, META TASK. Liga a aba **Score 5** |
+| `PlanificPortfolio.xlsx` | Opcional. Exportação do Planificador Portfolio (metas dos dois itens e SKUs já comprados) |
 | `usuarios.xlsx` | Opcional. **Login por pessoa**: cada um vê só o que o perfil permite (ver abaixo). Sem ela, vale a senha única do `senha.txt` |
 
 Na primeira execução do mês, se `calendario.xlsx` não existir, o script cria um modelo com segunda a
@@ -74,6 +76,11 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
   códigos de produto, com uma sugestão automática (MATCH = produtos Beats). **Linhas em amarelo (PREENCHER)** não têm
   sugestão (ex.: MEGA BRANDS): as tarefas delas ficam "sem regra" e fora da conta até você colocar os códigos. Pode corrigir qualquer
   linha; o script só acrescenta alvos novos e não mexe nas existentes (apague a linha para refazer a sugestão).
+- **Aba Score 5**: realizado = cerveja já faturada (`compras_mes.xlsx`, coluna Total, com Beats) + pedidos lançados que
+  ainda não viraram nota. Portfólio ideal exige os **dois** itens do cliente; os SKUs já comprados vêm da
+  `PlanificPortfolio.xlsx` e um pedido só soma SKU que ainda não foi comprado. Para o número bater, exporte
+  `compras_mes.xlsx` e `PlanificPortfolio.xlsx` **todo dia**: o painel avisa quando faltam dias de nota.
+  RN fora da equipe aparece como "Outros" só no Geral. O perfil MKP não vê a aba.
 - **`compras_mes.xlsx`** (aceita também `compas_mes.xlsx`; notas do mês, mesmo layout do histórico): o produto que o
   cliente já comprou num pedido anterior do mês **não conta de novo** nas tarefas de caixas, SKUs distintos, qualquer
   SKU e SKU novo (nas de R$ o valor continua somando). A evidência mostra "Não contam (já comprados no mês): ...".

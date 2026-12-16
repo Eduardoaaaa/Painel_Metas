@@ -12,12 +12,12 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
-from painel.calculo import _categoria_produto, calendario_padrao, itens_do_dia, montar_dados, proxima_entrega, venda_mkp
+from painel.calculo import _categoria_produto, _validas, calendario_padrao, itens_do_dia, montar_dados, proxima_entrega, venda_mkp
 from painel.cripto import cifrar, pacote_usuarios
 from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_estoque, ler_metas, ler_metas_gv, ler_p2,
-                          ler_compras_mes, ler_historico, ler_produtos, ler_tarefas, ler_usuarios, ler_vendas)
+                          ler_compras_mes, ler_historico, ler_notas_mes, ler_produtos, ler_tarefas, ler_usuarios, ler_vendas)
 from painel.tarefas import avaliar_dia
-from painel import evidencias
+from painel import evidencias, score5 as s5
 from painel.perfis import escopo_do_usuario, recorte
 
 MARCADOR = "/*__PAYLOAD__*/null"
@@ -58,7 +58,7 @@ def fmt(v: float | None, unidade: str) -> str:
     return f"{v:,.1f} HL".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def pacote_multi(arq, salt, vendas, produtos, metas, equipe, dias, atualizado, p2, gv, estoque, tarefas) -> dict:
+def pacote_multi(arq, salt, vendas, produtos, metas, equipe, dias, atualizado, p2, gv, estoque, tarefas, score=None) -> dict:
     """usuarios.xlsx: cada login abre só o recorte do seu perfil."""
     try:
         usuarios = ler_usuarios(arq)
@@ -75,7 +75,7 @@ def pacote_multi(arq, salt, vendas, produtos, metas, equipe, dias, atualizado, p
             est = estoque[estoque["cod"].map(lambda c: cat.get(c) in ("MKP", "NAB e MKP"))]
         try:
             recortes[esc] = recorte(esc, vendas, produtos, metas, equipe, dias, atualizado, p2=p2, gv=gv, estoque=est,
-                                    tarefas=tarefas)
+                                    tarefas=tarefas, score5=score)
         except ValueError as e:
             donos = ", ".join(u["login"] for u in lista if u["escopo"] == esc)
             sys.exit(f"usuarios.xlsx ({donos}): {e}")
@@ -107,6 +107,9 @@ def main() -> None:
     estoque = ler_estoque(arq_estoque) if arq_estoque.exists() else None
     if estoque is None:
         print("! estoque_dia.csv não encontrado: distribuição sem % do estoque e sem a lista de produtos sem venda.")
+    # compras_mes.xlsx (aceita também compas_mes.xlsx): notas do mês, usadas nas tarefas e no Score 5
+    arq_mes = next((pasta / n for n in ("compras_mes.xlsx", "compas_mes.xlsx") if (pasta / n).exists()), None)
+    notas = ler_notas_mes(arq_mes) if arq_mes else None
     # tarefas.xlsx (aceita também o nome terafas.xlsx)
     arq_tarefas = next((pasta / n for n in ("tarefas.xlsx", "terafas.xlsx") if (pasta / n).exists()), None)
     tarefas = None
@@ -118,9 +121,8 @@ def main() -> None:
         else:
             historico = None
             print("! historico_compras.xlsx não encontrado: tarefas 'sem compra há N meses' contam qualquer SKU novo.")
-        # compras_mes.xlsx (aceita também compas_mes.xlsx): produto já comprado no mês não conta de novo
-        arq_mes = next((pasta / n for n in ("compras_mes.xlsx", "compas_mes.xlsx") if (pasta / n).exists()), None)
-        mes = ler_compras_mes(arq_mes) if arq_mes else None
+        # produto já comprado no mês não conta de novo
+        mes = ler_compras_mes(arq_mes, notas) if arq_mes else None
         if mes is None:
             print("! compras_mes.xlsx não encontrado: produto já comprado no mês pode contar de novo nas tarefas.")
         atual_base = datetime.fromtimestamp(arq_vendas.stat().st_mtime)
@@ -133,13 +135,21 @@ def main() -> None:
 
     dados = montar_dados(vendas, produtos, metas, equipe, dias, atualizado, p2=p2, gv=gv, estoque=estoque,
                          tarefas=tarefas)
+    # Score 5: base fechada + Planificador Portfolio
+    score, arq_s5, arq_pf = None, pasta / "SCORE5.xlsx", pasta / "PlanificPortfolio.xlsx"
+    if arq_s5.exists():
+        if not arq_pf.exists():
+            print("! PlanificPortfolio.xlsx não encontrado: Score 5 só com o faturamento, sem o portfólio ideal.")
+        score = s5.montar(s5.ler_score5(arq_s5), s5.ler_portfolio(arq_pf) if arq_pf.exists() else {}, notas,
+                          _validas(vendas), produtos, proxima_entrega(vendas), dias, estoque)
+        dados["score5"] = score
     arq_salt = pasta / ".painel_salt"
     if not arq_salt.exists():
         arq_salt.write_bytes(os.urandom(16))
     arq_usuarios = pasta / "usuarios.xlsx"
     if arq_usuarios.exists():
         payload = pacote_multi(arq_usuarios, arq_salt.read_bytes(), vendas, produtos, metas, equipe, dias, atualizado,
-                               p2, gv, estoque, tarefas)
+                               p2, gv, estoque, tarefas, score)
     else:
         senha = obter_senha(pasta)
         publico = {k: v for k, v in dados.items() if k not in FORA_DO_PAINEL}
@@ -204,6 +214,15 @@ def main() -> None:
             abertas = int((novas["Situação na planilha"] == "Em aberto na planilha").sum())
             pts = f"{novas['Pontos'].sum():,.0f}".replace(",", ".")
             print(f"  Evidências: {len(novas)} tarefa(s) feita(s), {pts} pts no dia -> {arq_ev.name}" + (f" ({abertas} ainda em aberto na planilha de tarefas)" if abertas else ""))
+    if score:
+        cs = score["clientes"]
+        meta, f, ped = (sum(c[k] for c in cs) for k in "mfp")
+        print(f"  Score 5: {len(cs)} clientes | cerveja {fmt(f + ped, 'R$')} de {fmt(meta, 'R$')} ({(f + ped) / meta:.0%})"
+              f" | {sum(c['f'] + c['p'] >= c['m'] for c in cs)} bateram a meta | portfólio ideal {sum(map(s5.ideal, cs))}")
+        if score["sem_nota"]:
+            ds = [date.fromisoformat(x) for x in score["sem_nota"]]
+            print(f"! Score 5: faltam as notas de {min(ds):%d/%m} a {max(ds):%d/%m}. Atualize o {arq_mes.name if arq_mes else 'compras_mes.xlsx'}:"
+                  " o faturamento está menor que o real.")
     print(f"  Dia: {fmt(d['rs'], 'R$')} | {fmt(d['hl'], 'HL')} | {d['pedidos']} pedidos | {d['clientes']} clientes")
     for a in dados["avisos"]:
         print(f"! {a}")

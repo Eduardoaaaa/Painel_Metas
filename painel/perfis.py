@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from painel import score5 as s5
 from painel.calculo import _categoria_produto, montar_dados, proxima_entrega
 
 # dados que não aparecem no painel: não vão para a página publicada
@@ -20,7 +21,7 @@ def escopo_do_usuario(perfil: str, acesso: str) -> str:
 
 
 def recorte(escopo: str, vendas, produtos, metas, equipe, dias, atualizado, p2=None, gv=None, estoque=None,
-            tarefas=None) -> dict:
+            tarefas=None, score5=None) -> dict:
     """Monta o painel só com o que o escopo permite. A próxima entrega é sempre a da base inteira."""
     prox = proxima_entrega(vendas)
     if escopo == "tudo":
@@ -51,4 +52,8 @@ def recorte(escopo: str, vendas, produtos, metas, equipe, dias, atualizado, p2=N
                          tarefas=tarefas)
     publico = {k: x for k, x in dados.items() if k not in FORA_DO_PAINEL}
     publico["escopo"] = escopo.split(":")[0]
+    # Score 5 é só cerveja: não vai para o perfil MKP; gerente e vendedor levam só os seus clientes
+    if score5 is not None and escopo != "mkp":
+        publico["score5"] = s5.filtrar(score5, None if escopo == "tudo" else
+                                       setores if escopo.startswith("mesa:") else {setor})
     return publico
