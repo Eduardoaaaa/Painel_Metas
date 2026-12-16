@@ -109,7 +109,7 @@
   #s5Aviso:empty { display: none; }
   #s5Cards { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: var(--gap); margin-bottom: var(--gap); }
   #s5Rank { margin-bottom: var(--gap); }
-  #s5Rank .rrow, #s5Rank .cab { grid-template-columns: 2.2rem minmax(0, 1.5fr) 18% 4rem 7rem 7rem 7rem 6.2rem 6.6rem; }
+  #s5Rank .rrow, #s5Rank .cab { grid-template-columns: 2.2rem minmax(0, 1.5fr) 15% 4rem 6.6rem 6.6rem 6.4rem 6.6rem 5.6rem 6.2rem; }
   #s5Rank .rrow .pos { color: var(--muted); font-variant-numeric: tabular-nums; padding: 0; justify-content: flex-start; }
   #s5Rank .cab > :nth-child(2), #s5Rank .rrow > :nth-child(2) { border-left: 0; padding-left: 0; justify-content: flex-start; }
   #s5Rank .rrow.mesa .pos { visibility: hidden; }
@@ -379,7 +379,7 @@
     #rankTar .rkc .rrow { grid-template-columns: 1fr 1fr 1fr; }
     #s5Rank .rrow { grid-template-columns: 2rem 1fr 1fr 1fr; }
     #s5Rank .rrow .nm { grid-column: 2 / -1; } #s5Rank .rrow .p { grid-column: 2; }
-    #s5Rank .rrow .f { grid-column: 2; }
+    #s5Rank .rrow > :nth-child(7), #s5Rank .rrow > :nth-child(10) { grid-column: 2; }
     .s5-filtros .muted { margin-left: 0; } #s5Lista td:first-child { max-width: none; }
     .s5-it dl { grid-template-columns: 1fr; gap: 2px; } .s5-it dd { margin-bottom: 8px; }
     #rankMkp .rkm .rrow { grid-template-columns: 2rem 1fr 1fr 1fr; }
@@ -1002,7 +1002,7 @@ function renderScore5(vs) {
   const S = D.score5, $ = id => document.getElementById(id), todos = s5Clientes(vs);
   const doFiltro = s5Base ? todos.filter(c => c.b === s5Base) : todos, g = s5Soma(doFiltro), s = status(g.pct);
   const eqp = new Map(D.vendedores.filter(v => v.mesa !== "OUTROS").map(v => [v.setor, v]));
-  $("s5Info").textContent = `Tarefa de faturamento de cerveja e portfólio ideal · ${todos.length} clientes da base fechada · realizado = faturado + pedidos lançados`;
+  $("s5Info").textContent = `Tarefa de faturamento de cerveja e portfólio ideal · ${todos.length} clientes da base fechada · % = faturado (igual ao planificador da companhia) + pedidos lançados · não conta Beats`;
   const sn = S.sem_nota || [];
   $("s5Aviso").innerHTML = !sn.length ? "" : `<b class="st-warning">Faturamento incompleto:</b> ${S.fat_ate ? `as notas vão só até ${fDiaMes(S.fat_ate)}` : "sem o arquivo de notas do mês"}; ` +
     `${sn.length === 1 ? `falta o dia ${fDiaMes(sn[0])}` : `faltam os dias ${fDiaMes(sn[0])} a ${fDiaMes(sn[sn.length - 1])}`}. O realizado em R$ está menor que o real. O portfólio não é afetado.`;
@@ -1012,7 +1012,7 @@ function renderScore5(vs) {
       <div class="big num">${fPct(g.pct)} <span class="chip ${s.c}">${s.i} ${s.t}</span></div>
       <div class="bar" title="ritmo esperado ${fPct(D.ritmo)}"><i style="width:${larg}%;background:var(--${s.c.slice(3)})"></i><b style="left:calc(${D.ritmo * 100}% - 1px)" data-l="ritmo ${fPct(D.ritmo)}"></b></div>
       <div class="kv"><span>Meta</span><span>${fRS(g.m)}</span><span>Faturado${S.fat_ate ? ` até ${fDiaMes(S.fat_ate)}` : ""}</span><span>${fRS(g.f)}</span>
-        <span>Pedidos a entregar</span><span>+ ${fRS(g.p)}</span><span class="hl">Falta</span><span class="hl">${fRS(g.falta)}</span></div></article>
+        <span>Pedidos a entregar</span><span>+ ${fRS(g.p)}</span><span>% só com o faturado (planificador)</span><span>${fPct(g.m ? g.f / g.m : null)}</span><span class="hl">Falta</span><span class="hl">${fRS(g.falta)}</span></div></article>
     <article class="card" style="border-top:4px solid var(--k-tar)"><h2><span>Bateram a meta de faturamento</span></h2>
       <div class="big num">${g.bat}<small class="sec" style="font-size:1rem;font-weight:400">de ${g.n} clientes · ${pc(g.bat, g.n)}</small></div><div class="kv">${porBase(s5Bateu)}</div></article>
     <article class="card" style="border-top:4px solid var(--k-sku)"><h2><span>Portfólio ideal</span><small>os dois itens</small></h2>
@@ -1020,7 +1020,7 @@ function renderScore5(vs) {
   /* ranking por vendedor */
   const linha = (pos, nome, x, cls, at = "") => { const t = status(x.pct); return `<div class="rrow ${cls}" ${at}><span class="pos">${pos}</span><span class="nm">${nome}</span>
     <span class="bw"><span class="mbar"><i style="width:${Math.min(x.pct || 0, 1) * 100}%;background:var(--${t.c.slice(3)})"></i><b style="left:calc(${D.ritmo * 100}% - 1px)"></b></span></span>
-    <span class="p ${t.c}" data-l="%">${fPct(x.pct)}</span><span class="v" data-l="Meta">${fRS(x.m)}</span><span class="v" data-l="Realizado">${fRS(x.real)}</span><span class="f" data-l="Falta">${fRS(x.falta)}</span>
+    <span class="p ${t.c}" data-l="%">${fPct(x.pct)}</span><span class="v" data-l="Meta">${fRS(x.m)}</span><span class="v" data-l="Faturado">${fRS(x.f)}</span><span class="v" data-l="Pedidos">${x.p ? "+ " + fRS(x.p) : "–"}</span><span class="f" data-l="Falta">${fRS(x.falta)}</span>
     <span class="v" data-l="Bateram a meta">${x.bat} de ${x.n}</span><span class="v" data-l="Portfólio ideal">${x.ideal} de ${x.n}</span></div>`; };
   let h = "";
   if (!vendSel) {
@@ -1033,7 +1033,7 @@ function renderScore5(vs) {
     const fora = doFiltro.filter(c => !eqp.has(c.s));
     if (fora.length) h += linha("–", `Outros <small>RN ${[...new Set(fora.map(c => c.s))].join(", ")}, fora da equipe</small>`, s5Soma(fora), "");
     h = `<article class="rk" style="--k:var(--k-cerveja)"><h2><i class="dot"></i>Por vendedor <small>% da meta de cerveja</small></h2>
-      <div class="cab"><span>#</span><span>Mesa / vendedor</span><span>Progresso</span><span>%</span><span>Meta</span><span>Realizado</span><span>Falta</span><span>Bateram</span><span>Port. ideal</span></div>${h}</article>`;
+      <div class="cab"><span>#</span><span>Mesa / vendedor</span><span>Progresso</span><span>%</span><span>Meta</span><span>Faturado</span><span>Pedidos</span><span>Falta</span><span>Bateram</span><span>Port. ideal</span></div>${h}</article>`;
   }
   $("s5Rank").innerHTML = h;
   $("s5Rank").querySelectorAll(".rrow.click").forEach(e => e.onclick = () => { vendSel = e.dataset.s; render(); });

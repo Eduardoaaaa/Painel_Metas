@@ -4,7 +4,8 @@ SCORE5.xlsx            base fechada: CHAVE PDV | RN | BASE | NOME PDV | META TAS
 PlanificPortfolio.xlsx exportação do Planificador Portfolio (Sales Lab): meta dos dois itens e os SKUs já comprados
 
 Realizado = já faturado + pedidos lançados que ainda vão ser entregues, como no resto do painel.
-Faturado: notas de venda de cerveja do mês (compras_mes.xlsx). SKUs já comprados: colunas do Planificador;
+Faturado: mesma regra do Planificador Score 5 da companhia (conferida em 72 de 72 clientes em 16/12/2026):
+notas de venda (51) e de bonificação (52) de cerveja do mês, sem Beats (compras_mes.xlsx). SKUs já comprados: colunas do Planificador;
 um pedido só soma SKU quando a coluna do produto ainda está zerada.
 """
 from __future__ import annotations
@@ -125,7 +126,8 @@ def dias_sem_nota(ate: date | None, prox: date | None, dias: list[date]) -> list
 def montar(base: pd.DataFrame, portfolio: dict[int, dict], notas: pd.DataFrame | None, pedidos: pd.DataFrame,
            produtos: pd.DataFrame, prox: date | None, dias: list[date], estoque: pd.DataFrame | None = None) -> dict:
     """estoque: com ele, a lista do que falta só sugere SKU com saldo. notas: painel.dados.ler_notas_mes. pedidos: vendas válidas da base (painel.calculo._validas)."""
-    cerveja = set(produtos.loc[produtos["tipo_prod"].fillna("").str.strip().str.lower().str.startswith("cerveja"), "cod"])
+    cerveja = set(produtos.loc[produtos["tipo_prod"].fillna("").str.strip().str.lower().str.startswith("cerveja")
+                               & ~produtos["nom_prod"].fillna("").str.upper().str.contains("BEATS"), "cod"])
     pdvs = set(base["pdv"])
     com_saldo = set(estoque.loc[estoque["saldo"] > 0, "cod"]) if estoque is not None else set(produtos["cod"])
     nome_est = dict(zip(estoque["cod"], estoque["nome"])) if estoque is not None else {}

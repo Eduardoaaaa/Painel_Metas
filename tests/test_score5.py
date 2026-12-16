@@ -3,12 +3,12 @@ from datetime import date, datetime
 import pandas as pd
 
 from painel import score5 as s5
-from painel.dados import ler_notas_mes
+from painel.dados import ler_compras_mes, ler_notas_mes
 from painel.perfis import recorte
 from tests.test_calculo import D27, DIAS_NOV, EQUIPE, METAS, PRODUTOS, item, vendas
 
 CERV = pd.DataFrame([(982, "SKOL 600ML", "Cerveja TT"), (988, "BRAHMA CHOPP 600ML", "Cerveja TT"),
-                     (1388, "SKOL GFA VD 1L", "Cerveja TT"), (50, "GUARANA 2L", "NAB")],
+                     (1388, "SKOL GFA VD 1L", "Cerveja TT"), (50, "GUARANA 2L", "NAB"), (60, "SKOL BEATS SENSES LT", "Cerveja TT")],
                     columns=["cod", "nom_prod", "tipo_prod"])
 BASE = pd.DataFrame([(10, 101, "CORE", "S5 BAR", 1000.0)], columns=["pdv", "rn", "base", "nome", "meta"])
 SKUS = {"SK 600": 1, "BC 600": 0, "SK 300": 0, "SK 1000": 0, "OUTROS 600": 0}
@@ -43,6 +43,7 @@ def test_coluna_do_produto():
 def test_faturamento_so_cerveja_do_mes_mais_pedido_sem_nota():
     d1 = date(2026, 12, 1)
     r = calc(notas((10, 982, "", d1, d1, "5", 300.0), (10, 50, "", d1, d1, "5", 999.0),           # NAB não conta
+                   (10, 60, "", d1, d1, "5", 999.0),                                               # nem Beats
                    (10, 982, "", d1, date(2026, 11, 30), "4", 999.0)),                             # mês anterior
              [ped(988, "BRAHMA CHOPP 600ML", 100.0), ped(982, "SKOL 600ML", 50.0, numero=5),       # 5 já virou nota
               ped(50, "GUARANA 2L", 70.0), ped(982, "SKOL 600ML", 60.0, entrega=date(2027, 1, 2))])
@@ -64,14 +65,15 @@ def test_avisa_dias_sem_nota():
     assert calc(notas((10, 982, "", d, d, "5", 1.0)), [])["sem_nota"] == ["2026-12-10", "2026-12-11"]
 
 
-def test_notas_ignora_bonificacao_e_cancelada(tmp_path):
+def test_notas_marca_bonificacao_e_ignora_cancelada(tmp_path):
     linhas = [(51, 10, 982, " ", "2026-12-01", 7, 10.0), (52, 10, 982, " ", "2026-12-01", 8, 20.0),
               (51, 10, 982, "RECUSA", "2026-12-01", 9, 40.0)]
     arq = tmp_path / "m.xlsx"
     pd.DataFrame(linhas, columns=["Tipo movto", "Cliente", "Produto", "Mot. Cancelamento", "Emissao", "Nr. Pedido",
                                   "Total"]).to_excel(arq, index=False)
     n = ler_notas_mes(arq)
-    assert n["rs"].tolist() == [10.0] and n["pedido"].tolist() == ["7"]
+    assert n["rs"].tolist() == [10.0, 20.0] and n["bonif"].tolist() == [False, True] and n["pedido"].tolist() == ["7", "8"]
+    assert len(ler_compras_mes(arq, n.assign(data=n["emissao"]))) == 1      # bonificação não conta como compra
 
 
 def test_recorte_por_perfil():

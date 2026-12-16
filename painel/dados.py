@@ -281,7 +281,7 @@ def ler_historico(caminho: str | Path) -> pd.DataFrame:
 
 def ler_notas_mes(caminho: str | Path) -> pd.DataFrame:
     """compras_mes.xlsx (notas do mês, mesmo layout do histórico): cliente, cod, produto, data do pedido, emissao,
-    pedido e rs (Total). Só vendas (tipo 51; o 52 é bonificação) sem motivo de cancelamento; status A e E contam.
+    pedido, rs (Total) e bonif (nota tipo 52). Vendas (51) e bonificações (52) sem motivo de cancelamento.
     data = Data Captura Pedido (ou Dt. Operacao quando a captura vem zerada)."""
     m = pd.read_excel(caminho)
     m.columns = [normalizar(str(c).strip()) for c in m.columns]
@@ -289,7 +289,7 @@ def ler_notas_mes(caminho: str | Path) -> pd.DataFrame:
     falta = {"tipo_movto", "cliente", "produto"} - set(m.columns)
     if falta:
         raise ValueError(f"{Path(caminho).name} sem a(s) coluna(s): {', '.join(sorted(falta))}")
-    m = m[pd.to_numeric(m["tipo_movto"], errors="coerce") == 51]
+    m = m[pd.to_numeric(m["tipo_movto"], errors="coerce").isin([51, 52])]
     if "mot_cancelamento" in m.columns:
         m = m[m["mot_cancelamento"].astype(str).str.strip().isin(["", "nan", "None"])]
     dt = lambda c: pd.to_datetime(m[c], errors="coerce") if c in m.columns else pd.Series(pd.NaT, index=m.index)
@@ -300,14 +300,15 @@ def ler_notas_mes(caminho: str | Path) -> pd.DataFrame:
                         "data": dt("data_captura_pedido").fillna(dt("dt_operacao")).dt.date,
                         "emissao": dt("emissao").dt.date,
                         "pedido": m["nr_pedido"].astype(str).str.strip() if "nr_pedido" in m.columns else "",
-                        "rs": pd.to_numeric(m["total"], errors="coerce").fillna(0.0) if "total" in m.columns else 0.0})
+                        "rs": pd.to_numeric(m["total"], errors="coerce").fillna(0.0) if "total" in m.columns else 0.0,
+                        "bonif": pd.to_numeric(m["tipo_movto"], errors="coerce") == 52})
     return out.dropna(subset=["cliente", "cod"]).astype({"cliente": int, "cod": int}).reset_index(drop=True)
 
 
 def ler_compras_mes(caminho: str | Path, notas: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Produtos comprados no mês por cliente e data do pedido (cliente, cod, produto, data)."""
+    """Produtos comprados no mês por cliente e data do pedido (cliente, cod, produto, data). Bonificação não é compra."""
     n = ler_notas_mes(caminho) if notas is None else notas
-    return n[["cliente", "cod", "produto", "data"]].dropna(subset=["data"]) \
+    return n.loc[~n["bonif"], ["cliente", "cod", "produto", "data"]].dropna(subset=["data"]) \
         .drop_duplicates(["cliente", "cod", "data"]).reset_index(drop=True)
 
 

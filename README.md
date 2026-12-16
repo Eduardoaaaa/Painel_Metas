@@ -76,7 +76,7 @@ sábado. Apague os feriados e os dias sem entrega e rode de novo.
   códigos de produto, com uma sugestão automática (MATCH = produtos Beats). **Linhas em amarelo (PREENCHER)** não têm
   sugestão (ex.: MEGA BRANDS): as tarefas delas ficam "sem regra" e fora da conta até você colocar os códigos. Pode corrigir qualquer
   linha; o script só acrescenta alvos novos e não mexe nas existentes (apague a linha para refazer a sugestão).
-- **Aba Score 5**: realizado = cerveja já faturada (`compras_mes.xlsx`, coluna Total, com Beats) + pedidos lançados que
+- **Aba Score 5**: realizado = cerveja já faturada (`compras_mes.xlsx`, coluna Total: venda 51 + bonificação 52, sem Beats, igual ao planificador) + pedidos lançados que
   ainda não viraram nota. Portfólio ideal exige os **dois** itens do cliente; os SKUs já comprados vêm da
   `PlanificPortfolio.xlsx` e um pedido só soma SKU que ainda não foi comprado. Para o número bater, exporte
   `compras_mes.xlsx` e `PlanificPortfolio.xlsx` **todo dia**: o painel avisa quando faltam dias de nota.
