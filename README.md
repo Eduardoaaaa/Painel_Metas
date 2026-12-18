@@ -26,6 +26,7 @@ As bases (CSV/Excel) **nunca** vão para o GitHub.
 | `metas.xlsx` | Blocos CERVEJA, NAB, MKP e FORCE com META e REAL (já faturado) por vendedor; blocos laterais VOLUME DE NAB ZERO P2, VOLUME DE PEPSI P2, DEVOLUÇÃO, CONTAS A RECEBER, VOLUME HE e COBERTURA MATCH (vendedores) e o bloco dos gerentes (GV) |
 | `estoque_dia.csv` | Produtos liberados para venda no dia (exportado do CORA): código, descrição e saldo disponível. Opcional: sem ele a distribuição sai sem % e sem a lista de produtos sem venda |
 | `volume_P2.xlsx` | Produtos de cada grupo P2 (coluna `Embal 13`: NAB ZERO, PEPSI P2) |
+| `01.20.11.csv` | Fator hecto de cada produto. O CORA manda volume 0 nos pedidos aguardando alocação (ex.: venda de sexta para segunda); com ele o HL é calculado |
 | `calendario.xlsx` | **Dias de entrega do mês**, coluna `Data`, informados à mão |
 | `tarefas.xlsx` | Opcional. Exportação das tarefas dos PDVs (aceita também o nome `terafas.xlsx`): Data Visita, Pdv, Setor, Categoria, Texto da Tarefa, QTD Solicitada, QTD Já Comprada, Completa |
 | `historico_compras.xlsx` | Opcional. Notas de venda dos últimos meses: usado nas tarefas "sem compra há N meses" |
@@ -35,7 +36,9 @@ As bases (CSV/Excel) **nunca** vão para o GitHub.
 | `usuarios.xlsx` | Opcional. **Login por pessoa**: cada um vê só o que o perfil permite (ver abaixo). Sem ela, vale a senha única do `senha.txt` |
 
 Na primeira execução do mês, se `calendario.xlsx` não existir, o script cria um modelo com segunda a
-sábado. Apague os feriados e os dias sem entrega e rode de novo.
+sexta (sem entrega nem faturamento no sábado desde 19/12/2026). Apague os feriados e os dias sem entrega e rode de
+novo. Pedido marcado para um dia fora do calendário conta no próximo dia de entrega: a venda de sexta e qualquer pedido
+de sábado entram na segunda. Se um sábado tiver entrega, é só incluir a data na planilha.
 
 ## Rotina de atualização
 

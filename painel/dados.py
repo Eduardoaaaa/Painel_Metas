@@ -51,6 +51,30 @@ def ler_vendas(caminho: str | Path) -> pd.DataFrame:
     return v.reset_index(drop=True)
 
 
+def ler_fatores(caminho: str | Path) -> dict[int, float]:
+    """01.20.11.csv (Código, Descrição, Fator Hecto, Peso): HL de uma caixa de cada produto."""
+    f = pd.read_csv(caminho, sep=";", encoding=_codificacao(caminho), decimal=",", thousands=".")
+    f.columns = [normalizar(c) for c in f.columns]
+    f = f.assign(codigo=pd.to_numeric(f["codigo"], errors="coerce"),
+                 fator_hecto=pd.to_numeric(f["fator_hecto"], errors="coerce")).dropna(subset=["codigo", "fator_hecto"])
+    return dict(zip(f["codigo"].astype(int), f["fator_hecto"].astype(float)))
+
+
+def completar_volume(vendas: pd.DataFrame, fatores: dict[int, float]) -> tuple[pd.DataFrame, int]:
+    """O CORA manda volume 0 nos itens AGUARDANDO_ALOCACAO (pedido que não sai no dia seguinte, como a venda de
+    sexta para segunda). Calcula quantidade x fator hecto; na venda avulsa, só a fração da caixa.
+    Devolve também quantos itens continuam sem volume por falta de fator."""
+    if "situacao_atend_item" not in vendas.columns:
+        return vendas, 0
+    sem = (vendas["volume_hectolitro"] == 0) & (vendas["situacao_atend_item"].str.upper() == "AGUARDANDO_ALOCACAO")
+    hl = vendas["quant_venda"] * vendas["cod_produto"].map(fatores)
+    if "fator_conversao_pedido" in vendas.columns:
+        k = pd.to_numeric(vendas["fator_conversao_pedido"], errors="coerce")
+        hl = hl * (k / k.groupby(vendas["cod_produto"]).transform("max")).fillna(1.0)
+    return (vendas.assign(volume_hectolitro=vendas["volume_hectolitro"].where(~sem, hl.fillna(0.0))),
+            int((sem & hl.isna()).sum()))
+
+
 def ler_produtos(caminho: str | Path) -> pd.DataFrame:
     p = pd.read_excel(caminho)
     p.columns = [normalizar(c) for c in p.columns]

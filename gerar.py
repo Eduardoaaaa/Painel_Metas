@@ -12,9 +12,9 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
-from painel.calculo import _categoria_produto, _validas, calendario_padrao, itens_do_dia, montar_dados, proxima_entrega, venda_mkp
+from painel.calculo import _categoria_produto, _validas, ajustar_entregas, calendario_padrao, itens_do_dia, montar_dados, proxima_entrega, venda_mkp
 from painel.cripto import cifrar, pacote_usuarios
-from painel.dados import (escrever_calendario, ler_calendario, ler_equipe, ler_estoque, ler_metas, ler_metas_gv, ler_p2,
+from painel.dados import (completar_volume, escrever_calendario, ler_fatores, ler_calendario, ler_equipe, ler_estoque, ler_metas, ler_metas_gv, ler_p2,
                           ler_compras_mes, ler_historico, ler_notas_mes, ler_produtos, ler_tarefas, ler_usuarios, ler_vendas)
 from painel.tarefas import avaliar_dia
 from painel import evidencias, score5 as s5
@@ -43,7 +43,7 @@ def obter_calendario(pasta: Path, prox: date | None) -> list[date]:
     if not arq.exists():
         ref = prox or date.today()
         escrever_calendario(arq, calendario_padrao(ref.year, ref.month))
-        print(f"! calendario.xlsx criado com segunda a sábado de {ref:%m/%Y}. "
+        print(f"! calendario.xlsx criado com segunda a sexta de {ref:%m/%Y}. "
               "Apague os feriados e rode de novo se precisar.")
     return ler_calendario(arq)
 
@@ -95,6 +95,12 @@ def main() -> None:
 
     arq_vendas = pasta / "base_vendas.csv"
     vendas = ler_vendas(arq_vendas)
+    # itens aguardando alocação vêm do CORA com volume 0: o HL sai do fator hecto
+    arq_fat = pasta / "01.20.11.csv"
+    vendas, sem_fator = completar_volume(vendas, ler_fatores(arq_fat) if arq_fat.exists() else {})
+    if sem_fator:
+        print(f"! {sem_fator} item(ns) aguardando alocação sem volume: " + ("produto sem fator no 01.20.11.csv."
+              if arq_fat.exists() else "01.20.11.csv não encontrado. O HL do dia está menor que o real."))
     produtos = ler_produtos(pasta / "base_produtos.xlsx")
     metas = ler_metas(pasta / "metas.xlsx")
     gv = ler_metas_gv(pasta / "metas.xlsx")
@@ -131,6 +137,14 @@ def main() -> None:
     else:
         print("! tarefas.xlsx não encontrado: painel sem as tarefas do dia.")
     dias = obter_calendario(pasta, proxima_entrega(vendas))
+    original = vendas
+    vendas, mudou = ajustar_entregas(vendas, dias)
+    for de, para in sorted(mudou.items()):
+        v = _validas(original)
+        v = v[v["data_entrega"] == de]
+        if len(v):
+            print(f"! {v['numero_pedido'].nunique()} pedido(s) com entrega em {de:%d/%m}, dia sem entrega no calendario.xlsx:"
+                  f" contados em {para:%d/%m} ({fmt(v['valor_liquido_item'].sum(), 'R$')}).")
     atualizado = datetime.fromtimestamp(arq_vendas.stat().st_mtime)
 
     dados = montar_dados(vendas, produtos, metas, equipe, dias, atualizado, p2=p2, gv=gv, estoque=estoque,

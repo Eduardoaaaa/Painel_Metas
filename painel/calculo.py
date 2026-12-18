@@ -30,9 +30,9 @@ MARCAS_RED_BULL = {"red bull", "redbull"}
 
 # ---------------------------------------------------------------- calendário
 def calendario_padrao(ano: int, mes: int) -> list[date]:
-    """Segunda a sábado do mês (modelo inicial do calendario.xlsx)."""
+    """Segunda a sexta do mês (modelo inicial do calendario.xlsx). Sem entrega no sábado desde 19/12/2026."""
     _, ultimo = calendar.monthrange(ano, mes)
-    return [date(ano, mes, d) for d in range(1, ultimo + 1) if date(ano, mes, d).weekday() != 6]
+    return [date(ano, mes, d) for d in range(1, ultimo + 1) if date(ano, mes, d).weekday() < 5]
 
 
 def ritmo(prox: date, dias: list[date]) -> float:
@@ -60,6 +60,20 @@ def _validas(vendas: pd.DataFrame) -> pd.DataFrame:
     """Vendas que vão ser entregues: sem cancelado/rejeitado e sem item em FALTA."""
     v = _vendas(vendas)
     return v[~v["situacao_pedido"].str.upper().isin(FORA) & ~_eh_falta(v)]
+
+
+def ajustar_entregas(vendas: pd.DataFrame, dias: list[date]) -> tuple[pd.DataFrame, dict[date, date]]:
+    """Pedido marcado para dia sem entrega no calendário passa para o próximo dia de entrega (sábado -> segunda).
+    Data antes do primeiro ou depois do último dia do calendário fica como está. Devolve também o que mudou."""
+    if not dias:
+        return vendas, {}
+    validos, muda = set(dias), {}
+    for d in vendas["data_entrega"].dropna().unique():
+        if d not in validos and min(dias) < d < max(dias):
+            muda[d] = min(x for x in dias if x > d)
+    if not muda:
+        return vendas, {}
+    return vendas.assign(data_entrega=vendas["data_entrega"].map(lambda d: muda.get(d, d))), muda
 
 
 def proxima_entrega(vendas: pd.DataFrame) -> date | None:

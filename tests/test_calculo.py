@@ -3,7 +3,7 @@ from datetime import date, datetime
 import pandas as pd
 import pytest
 
-from painel.calculo import (calendario_padrao, dias_restantes, itens_do_dia, montar_dados,
+from painel.calculo import (ajustar_entregas, calendario_padrao, dias_restantes, itens_do_dia, montar_dados,
                             proxima_entrega, ritmo)
 
 D27, D28, D30 = date(2026, 11, 27), date(2026, 11, 28), date(2026, 11, 30)
@@ -27,7 +27,7 @@ EQUIPE = pd.DataFrame([
     {"setor": 201, "dono": "Beto", "gerente": "Adriana", "mesa": "MESA B"},
 ])
 
-DIAS_NOV = calendario_padrao(2026, 11)
+DIAS_NOV = [date(2026, 11, d) for d in range(1, 31) if date(2026, 11, d).weekday() != 6]  # com sábado, como era
 
 
 def item(setor=101, produto=1, hl=1.0, rs=100.0, entrega=D27, mov="VENDA", sit="AGUARDANDO_ROTEIRIZACAO",
@@ -138,6 +138,20 @@ def test_necessario_por_dia():
 
 def test_sabado_para_segunda():
     assert proxima_entrega(vendas(item(entrega=D30), item(entrega=date(2026, 12, 1)))) == D30
+
+
+def test_pedido_de_sabado_conta_na_segunda():
+    dias = [date(2026, 12, d) for d in (17, 18, 21, 22)]
+    v = vendas(item(entrega=date(2026, 12, 19)), item(entrega=date(2026, 12, 21)), item(entrega=date(2027, 1, 2)))
+    novo, muda = ajustar_entregas(v, dias)
+    assert muda == {date(2026, 12, 19): date(2026, 12, 21)}
+    assert novo["data_entrega"].tolist() == [date(2026, 12, 21)] * 2 + [date(2027, 1, 2)]
+    assert proxima_entrega(novo) == date(2026, 12, 21)
+
+
+def test_calendario_padrao_sem_fim_de_semana():
+    d = calendario_padrao(2027, 1)
+    assert len(d) == 21 and all(x.weekday() < 5 for x in d)
 
 
 def test_base_sem_validas():
