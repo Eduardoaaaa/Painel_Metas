@@ -82,3 +82,12 @@ def test_recorte_por_perfil():
     ver = lambda e: [c["c"] for c in recorte(e, v, PRODUTOS, METAS, EQUIPE, DIAS_NOV, datetime(2026, 11, 26),
                                              score5=score).get("score5", {"clientes": []})["clientes"]]
     assert ver("tudo") == [1, 2, 3] and ver("mesa:MESA A") == [1] and ver("setor:201") == [2] and ver("mkp") == []
+
+
+def test_planificador_marca_cada_sku():
+    sc = calc(notas(), [ped(988, "BRAHMA CHOPP 600ML", 50.0)])
+    inteira = next(i for i in sc["clientes"][0]["i"] if i["n"] == "Inteira")
+    k = dict(inteira["k"])
+    assert k["SK 600"] == 1 and k["BC 600"] == 2      # comprou / em pedido
+    assert k["OUTROS 600"] == 3                        # não dá para oferecer
+    assert sc["nomes"]["BC 600"] == "Brahma Chopp 600 ml"

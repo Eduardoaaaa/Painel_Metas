@@ -166,10 +166,14 @@ def montar(base: pd.DataFrame, portfolio: dict[int, dict], notas: pd.DataFrame |
                           "p": sum(1 for c in cols if c in novos),
                           "ok": [_nome_coluna(c) for c in cols if skus[c]], "ped": [_nome_coluna(c) for c in cols if c in novos],
                           "falta": [_nome_coluna(c) for c in cols if not skus[c] and c not in novos and not c.startswith("OUTROS")
-                                    and c in vendaveis.get(r.base, ())]})
+                                    and c in vendaveis.get(r.base, ())],
+                          # planificador: coluna -> 1 comprou, 2 em pedido, 0 falta com estoque, 3 falta sem estoque/não ofertável
+                          "k": [[c, 1 if skus[c] else 2 if c in novos else
+                                 0 if not c.startswith("OUTROS") and c in vendaveis.get(r.base, ()) else 3] for c in cols]})
         clientes.append({"c": r.pdv, "s": r.rn, "b": r.base, "n": re.sub(r"^S5\s+", "", r.nome), "m": float(r.meta),
                          "f": float(fat.get(r.pdv, 0.0)), "p": float(rs_ped.get(r.pdv, 0.0)), "i": itens})
-    return {"fat_ate": ate.isoformat() if ate else None,
+    nomes = {k[0]: _nome_coluna(k[0]) for c in clientes for i in c["i"] for k in i["k"]}
+    return {"fat_ate": ate.isoformat() if ate else None, "nomes": nomes,
             "sem_nota": [d.isoformat() for d in dias_sem_nota(ate, prox, dias)], "clientes": clientes}
 
 

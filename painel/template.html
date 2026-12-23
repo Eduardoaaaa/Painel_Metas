@@ -119,6 +119,27 @@
   .s5-filtros .muted { margin-left: auto; }
   #s5Lista .mbar { display: inline-block; width: 70px; vertical-align: middle; margin-right: 8px; }
   #s5Lista td:first-child { max-width: 300px; }
+  .s5-pdf { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; background: var(--surface-2); font-weight: 600; }
+  .s5-pdf:hover { border-color: var(--accent); }
+  .s5-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .82rem; color: var(--text-2); margin: 0 0 12px; }
+  .s5-leg span { display: inline-flex; align-items: center; gap: 6px; }
+  .s5-vend { margin: 16px 0 6px; font-size: .95rem; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .s5-vend small { color: var(--muted); font-weight: 400; }
+  .s5-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table.s5p { border-collapse: separate; border-spacing: 0; font-size: .82rem; width: max-content; min-width: 100%; }
+  table.s5p th, table.s5p td { padding: 4px 1px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.s5p thead th { background: var(--surface-2); font-weight: 600; font-size: .7rem; min-width: 25px; color: var(--text-2); line-height: 1.15; }
+  table.s5p thead tr:first-child th { color: var(--text); font-size: .8rem; }
+  table.s5p th.g, table.s5p td.g { border-left: 2px solid var(--line-2); }
+  table.s5p .cli { position: sticky; left: 0; background: var(--surface); text-align: left; padding: 5px 10px; min-width: 170px; max-width: 230px; white-space: normal; z-index: 1; }
+  table.s5p thead .cli { background: var(--surface-2); }
+  table.s5p .cli small { display: block; color: var(--muted); font-size: .72rem; }
+  table.s5p .sm { min-width: 40px; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .sq { display: inline-grid; place-items: center; width: 23px; height: 21px; border-radius: 5px; font-weight: 700; font-size: .8rem; }
+  .sq.c1 { background: rgba(12,163,12,.22); color: #5fd35f; }
+  .sq.c2 { background: rgba(57,135,229,.25); color: #8fbaf0; }
+  .sq.c0 { border: 1.5px dashed var(--warning); color: var(--warning); }
+  .sq.cx { color: var(--muted); }
   .s5-it { margin: 0 0 18px; } .s5-it h3 { margin: 0 0 8px; font-size: 1rem; }
   .s5-it dl { display: grid; grid-template-columns: 9rem 1fr; gap: 6px 12px; margin: 0; line-height: 1.45; }
   .s5-it dt { color: var(--text-2); } .s5-it dd { margin: 0; }
@@ -464,6 +485,18 @@
   #rel .dia { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 4px; }
   #rel .dia div { border: 1px solid #c9c9c9; border-radius: 4px; padding: 5px 8px; font-size: 8pt; color: #555; }
   #rel .dia strong { display: block; font-size: 11pt; color: #111; }
+  #rel table.tplan { font-size: 7.5pt; table-layout: auto; margin-bottom: 8px; }
+  #rel table.tplan th, #rel table.tplan td { padding: 2px 2px; }
+  #rel table.tplan td.cli { text-align: left; white-space: normal; min-width: 42mm; }
+  #rel table.tplan td.cli .s { font-size: 6.5pt; }
+  #rel table.tplan th.g, #rel table.tplan td.g { border-left: 2px solid #777; }
+  #rel table.tplan th { font-size: 6.8pt; line-height: 1.1; color: #222; }
+  #rel .q1 { background: #d6f0d6; color: #087a08; font-weight: 700; }
+  #rel .q2 { background: #dbe8fa; color: #1f5fb0; font-weight: 700; }
+  #rel .q0 { background: #fff1cc; color: #8a5a00; font-weight: 700; }
+  #rel .qx { color: #999; }
+  #rel .leg { font-size: 7.5pt; color: #444; margin: 0 0 6px; }
+  #rel .leg b { display: inline-block; min-width: 14px; text-align: center; border-radius: 2px; padding: 0 3px; margin-right: 3px; }
   #rel .rod { margin-top: 10px; font-size: 7.5pt; color: #666; }
   /* perfis de acesso */
   #usuario { display: none; }
@@ -548,6 +581,7 @@
     <div id="s5Cards"></div>
     <div id="s5Rank"></div>
     <div class="panel"><h2>Clientes</h2><div id="s5Lista"></div></div>
+    <div class="panel" id="s5PlanBox"><div class="extras-tit"><h2>Planificador de portfólio</h2><button id="s5PlanPdf" class="s5-pdf" title="Exportar o planificador em PDF">Exportar PDF</button></div><div id="s5Plan"></div></div>
   </section>
 
   <section class="grid3">
@@ -1054,6 +1088,81 @@ function renderScore5(vs) {
   $("s5Lista").querySelectorAll("[data-b]").forEach(b => b.onclick = () => { s5Base = b.dataset.b; render(); });
   $("s5Lista").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { s5Fil = b.dataset.f; render(); });
   $("s5Lista").querySelectorAll("tr.click").forEach(e => e.onclick = () => abrirS5(+e.dataset.c));
+  renderPlan(todos, bts);
+}
+/* ---------------- planificador de portfólio: cada SKU do cliente ---------------- */
+let s5PlanBase = "", s5PlanSo = true;
+const S5Q = { 1: ["c1", "✓", "comprou"], 2: ["c2", "P", "em pedido"], 0: ["c0", "+", "falta: oferecer"], 3: ["cx", "·", "sem estoque ou item já atingido"] };
+/* colunas de cada item na ordem do planificador, para os clientes dados */
+function planColunas(cs) {
+  const g = new Map();
+  for (const c of cs) for (const i of c.i) { if (!g.has(i.n)) g.set(i.n, new Set()); for (const [k] of i.k) g.get(i.n).add(k); }
+  return [...g].map(([n, ks]) => [n, [...ks]]);
+}
+const planFalta = c => c.i.reduce((t, i) => t + Math.max(i.m - i.j - i.p, 0), 0);
+/* clientes do planificador agrupados por vendedor e base */
+function planGrupos(todos) {
+  const cs = todos.filter(c => c.i.length && (!s5PlanBase || c.b === s5PlanBase) && (!s5PlanSo || !s5Ideal(c)));
+  const vend = new Map(D.vendedores.map(v => [v.setor, v])), g = new Map();
+  for (const c of cs) { if (!g.has(c.s)) g.set(c.s, []); g.get(c.s).push(c); }
+  return [...g].sort((a, b) => a[0] - b[0]).map(([s, l]) => ({ s, v: vend.get(s), n: l.length,
+    bases: ["CORE", "HIGH END"].map(b => [b, l.filter(c => c.b === b).sort((x, y) => planFalta(y) - planFalta(x) || x.n.localeCompare(y.n))]).filter(([, x]) => x.length) }));
+}
+const planCab = (col, rot) => { const m = col.match(/^(.*) (600|300|1000|LN ZERO|LN)$/); return m ? `${esc(m[1] === "OUTROS" ? "Out." : m[1])}<br>${esc(rot(m[2]))}` : esc(col); };
+const tamRot = t => ({ "1000": "1L", "LN ZERO": "LN 0" }[t] || t);
+function renderPlan(todos, bts) {
+  const box = document.getElementById("s5Plan"), N = D.score5.nomes || {};
+  const gs = planGrupos(todos), tot = gs.reduce((t, x) => t + x.n, 0);
+  let h = `<div class="s5-filtros">${bts([["", "Core e High End"], ["CORE", "Core"], ["HIGH END", "High End"]], "data-pb", s5PlanBase)}
+    ${bts([["1", "Só quem falta portfólio"], ["0", "Todos"]], "data-ps", s5PlanSo ? "1" : "0")}<span class="muted">${tot} cliente(s)</span></div>
+    <div class="s5-leg">${[1, 2, 0, 3].map(k => `<span><i class="sq ${S5Q[k][0]}">${S5Q[k][1]}</i>${S5Q[k][2]}</span>`).join("")}<span>número do item = já tem / meta</span></div>`;
+  if (!gs.length) h += `<div class="vazio">Nenhum cliente neste filtro.</div>`;
+  for (const g of gs) {
+    if (gs.length > 1 || !vendSel) h += `<h3 class="s5-vend">${g.s} · ${esc(g.v ? g.v.nome : "fora da equipe")} <small>${g.n} cliente(s) · faltam ${g.bases.reduce((t, [, l]) => t + l.reduce((u, c) => u + planFalta(c), 0), 0)} SKUs</small></h3>`;
+    for (const [b, l] of g.bases) {
+      const cols = planColunas(l);
+      h += `<div class="s5-scroll" style="margin-bottom:10px"><table class="s5p"><thead><tr><th class="cli" rowspan="2">${b === "CORE" ? "Core" : "High End"} · cliente</th>` +
+        cols.map(([n, ks]) => `<th class="g" colspan="${ks.length + 1}">${esc(n)}</th>`).join("") + `<th class="g" rowspan="2">Fat.<br>cerveja</th></tr><tr>` +
+        cols.map(([, ks]) => `<th class="g">Tem</th>` + ks.map(k => `<th title="${esc(N[k] || k)}">${planCab(k, tamRot)}</th>`).join("")).join("") + `</tr></thead><tbody>` +
+        l.map(c => `<tr class="click" data-c="${c.c}"><td class="cli">${esc(c.n)}<small>${c.c}${s5Ideal(c) ? ` · <span class="st-good">✓ ideal</span>` : ` · faltam ${planFalta(c)}`}</small></td>` +
+          cols.map(([n, ks]) => { const i = c.i.find(x => x.n === n), k = new Map(i ? i.k : []);
+            const ok = i && s5Item(i);
+            return `<td class="g sm ${!i ? "st-none" : ok ? "st-good" : "st-critical"}">${i ? `${i.j + i.p}/${i.m}` : "–"}</td>` +
+              ks.map(x => { const q = k.has(x) ? k.get(x) : null; if (q === null) return `<td></td>`;
+                const [cl, t, d] = S5Q[q === 0 && ok ? 3 : q];
+                return `<td title="${esc(N[x] || x)}: ${d}"><i class="sq ${q === 0 && ok ? "cx" : cl}">${q === 0 && ok ? "·" : t}</i></td>`; }).join(""); }).join("") +
+          `<td class="g num ${status(s5Pct(c)).c}">${fPct(s5Pct(c))}</td></tr>`).join("") + `</tbody></table></div>`;
+    }
+  }
+  box.innerHTML = h;
+  box.querySelectorAll("[data-pb]").forEach(b => b.onclick = () => { s5PlanBase = b.dataset.pb; render(); });
+  box.querySelectorAll("[data-ps]").forEach(b => b.onclick = () => { s5PlanSo = b.dataset.ps === "1"; render(); });
+  box.querySelectorAll("tr.click").forEach(e => e.onclick = () => abrirS5(+e.dataset.c));
+  document.getElementById("s5PlanPdf").onclick = () => pdfPlan(gs);
+}
+/* PDF do planificador: A4 deitado, uma página por vendedor */
+function pdfPlan(gs) {
+  if (!gs.length) return;
+  const N = D.score5.nomes || {}, Q = { 1: ["q1", "✓"], 2: ["q2", "P"], 0: ["q0", "+"], 3: ["qx", "·"] };
+  const leg = `<p class="leg"><b class="q1">✓</b>comprou &nbsp; <b class="q2">P</b>em pedido &nbsp; <b class="q0">+</b>falta: oferecer &nbsp; <b class="qx">·</b>falta, sem estoque ou item já atingido &nbsp; · "Tem" = SKUs que o cliente já tem / meta do item</p>`;
+  const pag = g => `<section class="pg"><header><h1><small>Score 5 · Planificador de portfólio</small>${g.s} · ${esc(g.v ? g.v.nome : "fora da equipe")}</h1>
+    <div class="meta-info">${g.v && g.v.mesa !== "OUTROS" ? esc(nomeMesa(g.v.mesa)) + "<br>" : ""}${g.n} cliente(s)${s5PlanSo ? " sem o portfólio ideal" : ""}<br>Gerado em ${new Date().toLocaleDateString("pt-BR")}</div></header>${leg}` +
+    g.bases.map(([b, l]) => { const cols = planColunas(l);
+      return `<h2>${b === "CORE" ? "Core" : "High End"}</h2><table class="tplan"><thead><tr><th rowspan="2">Cliente</th>` +
+        cols.map(([n, ks]) => `<th class="g" colspan="${ks.length + 1}">${esc(n)}</th>`).join("") + `<th class="g" rowspan="2">Fat.<br>cerveja</th></tr><tr>` +
+        cols.map(([, ks]) => `<th class="g">Tem</th>` + ks.map(k => `<th>${planCab(k, tamRot)}</th>`).join("")).join("") + `</tr></thead><tbody>` +
+        l.map(c => `<tr><td class="cli">${esc(c.n)}<span class="s">${c.c}${s5Ideal(c) ? " · ✓ ideal" : ` · faltam ${planFalta(c)}`}</span></td>` +
+          cols.map(([n, ks]) => { const i = c.i.find(x => x.n === n), k = new Map(i ? i.k : []), ok = i && s5Item(i);
+            return `<td class="g ${!i ? "st-none" : ok ? "ok" : "st-critical"}">${i ? `${i.j + i.p}/${i.m}` : "–"}</td>` +
+              ks.map(x => { if (!k.has(x)) return `<td></td>`; const q = k.get(x) === 0 && ok ? 3 : k.get(x); return `<td class="${Q[q][0]}">${Q[q][1]}</td>`; }).join(""); }).join("") +
+          `<td class="g">${fPct(s5Pct(c))}</td></tr>`).join("") + `</tbody></table>`; }).join("") +
+    `<p class="rod">Portfólio ideal = atingir os dois itens. Colunas e SKUs já comprados: PlanificPortfolio.xlsx; "P" = pedido lançado ainda sem nota. "+" só aparece para SKU com saldo no estoque.</p></section>`;
+  document.getElementById("rel").innerHTML = gs.map(pag).join("");
+  const st = document.createElement("style"); st.textContent = "@page { size: A4 landscape; margin: 9mm; }"; document.head.appendChild(st);
+  const tituloAntigo = document.title;
+  document.title = `Planificador Score 5 ${new Date().toLocaleDateString("pt-BR").replace(/\//g, "-")}`;
+  addEventListener("afterprint", () => { document.title = tituloAntigo; st.remove(); }, { once: true });
+  window.print();
 }
 function abrirS5(cod) {
   const c = D.score5.clientes.find(x => x.c === cod), v = D.vendedores.find(x => x.setor === c.s);
