@@ -91,3 +91,14 @@ def test_planificador_marca_cada_sku():
     assert k["SK 600"] == 1 and k["BC 600"] == 2      # comprou / em pedido
     assert k["OUTROS 600"] == 3                        # não dá para oferecer
     assert sc["nomes"]["BC 600"] == "Brahma Chopp 600 ml"
+
+
+def test_sku_da_nota_do_mes_conta_como_comprado():
+    nt = notas((10, 988, "BRAHMA CHOPP 600", date(2026, 12, 15), date(2026, 12, 15), "9", 50.0))
+    inteira = next(i for i in calc(nt, [])["clientes"][0]["i"] if i["n"] == "Inteira")
+    assert inteira["j"] == 2 and dict(inteira["k"])["BC 600"] == 1     # Skol do Planificador + Brahma da nota
+
+
+def test_corona_600_fora_do_portfolio():
+    assert s5.coluna_do_produto("Corona Extra N One Way 600Ml", "HIGH END") is None
+    assert "COR 600" not in s5._colunas_do_item("600", "HIGH END", {"COR 600": 1, "STL 600": 0})

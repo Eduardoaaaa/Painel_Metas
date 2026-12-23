@@ -6,7 +6,8 @@ PlanificPortfolio.xlsx exportação do Planificador Portfolio (Sales Lab): meta 
 Realizado = já faturado + pedidos lançados que ainda vão ser entregues, como no resto do painel.
 Faturado: mesma regra do Planificador Score 5 da companhia (conferida em 72 de 72 clientes em 16/12/2026):
 notas de venda (51) e de bonificação (52) de cerveja do mês, sem Beats (compras_mes.xlsx). SKUs já comprados: colunas do Planificador;
-um pedido só soma SKU quando a coluna do produto ainda está zerada.
+um SKU de nota do mês (compras_mes.xlsx) conta como comprado mesmo se o Planificador foi exportado antes;
+um pedido só soma SKU quando a coluna do produto ainda está zerada. Corona 600 fica fora (só entra digitada).
 """
 from __future__ import annotations
 
@@ -20,6 +21,8 @@ from painel.dados import normalizar
 
 ITENS = {"CORE": (("Inteira", "inteira"), ("RGB", "rgb")),
          "HIGH END": (("600 ml HE", "600"), ("Long Neck HE", "ln"), ("Long Neck Zero", "ln_zero"))}
+# Corona 600 só entra digitada no sistema e não conta para o cliente: fica fora do portfólio
+FORA_DO_PORTFOLIO = {"COR 600"}
 MARCAS = {"SPT": "Spaten", "STL": "Stella", "STL PG": "Stella Pure Gold", "BUD": "Budweiser", "COR": "Corona",
           "ORI": "Original", "MIC": "Michelob", "AP": "Antarctica", "BC": "Brahma Chopp", "SK": "Skol", "OUTROS": "Outros"}
 
@@ -90,7 +93,7 @@ def coluna_do_produto(nome: str, base: str) -> str | None:
             marca = m
             break
     validas = {"CORE": {"600": "AP BC BUD ORI SK SPT STL STL_PG", "300": "AP BC BUD ORI SK", "1000": "AP BC BUD ORI SK"},
-               "HIGH END": {"600": "SPT STL STL_PG BUD COR ORI", "LN": "COR STL STL_PG SPT MIC BUD",
+               "HIGH END": {"600": "SPT STL STL_PG BUD ORI", "LN": "COR STL STL_PG SPT MIC BUD",
                             "LN ZERO": "BUD COR"}}[base][tam].replace("STL_PG", "STL-PG").split()
     if marca.replace(" ", "-") not in validas:
         if base == "HIGH END":      # no High End só contam as marcas premium
@@ -113,7 +116,8 @@ def _colunas_do_item(item: str, base: str, skus: dict) -> list[str]:
     so_core = {"AP", "BC", "SK"}
     return [c for c in skus if any(re.fullmatch(rf"(.+) {t}", c) and not (t == "LN" and c.endswith("ZERO")) for t in tams)
             and not (base == "HIGH END" and c.rsplit(" ", 1)[0] in so_core)
-            and not (base == "CORE" and c.startswith("COR "))]
+            and not (base == "CORE" and c.startswith("COR "))
+            and c not in FORA_DO_PORTFOLIO]
 
 
 def dias_sem_nota(ate: date | None, prox: date | None, dias: list[date]) -> list[date]:
@@ -140,7 +144,13 @@ def montar(base: pd.DataFrame, portfolio: dict[int, dict], notas: pd.DataFrame |
         n = notas[no_mes(notas["emissao"])]
         ate = max(n["emissao"]) if len(n) else None
         ja_nota = set(notas["pedido"])
-        fat = n[n["cod"].isin(cerveja) & n["cliente"].isin(pdvs)].groupby("cliente")["rs"].sum().to_dict()
+        nc = n[n["cod"].isin(cerveja) & n["cliente"].isin(pdvs)]
+        fat = nc.groupby("cliente")["rs"].sum().to_dict()
+        # SKUs das notas do mês: contam como comprados mesmo depois da exportação do Planificador Portfolio
+        nome_prod = dict(zip(produtos["cod"], produtos["nom_prod"]))
+        prod_nota = {int(c): {nome_prod.get(k, d) for k, d in zip(g["cod"], g["produto"])} for c, g in nc.groupby("cliente")}
+    else:
+        prod_nota = {}
     # pedidos que ainda vão ser entregues no mês e não viraram nota
     p = pedidos[pedidos["cod_cliente"].isin(pdvs) & pedidos["cod_produto"].isin(cerveja)]
     p = p[no_mes(p["data_entrega"])]
@@ -151,7 +161,12 @@ def montar(base: pd.DataFrame, portfolio: dict[int, dict], notas: pd.DataFrame |
     clientes = []
     for r in base.itertuples(index=False):
         pf = portfolio.get(r.pdv, {"metas": {}, "skus": {}})
-        skus = pf["skus"]
+        skus = dict(pf["skus"])
+        if r.base in ITENS:
+            for desc in prod_nota.get(r.pdv, ()):
+                col = coluna_do_produto(desc, r.base)
+                if col and col in skus:
+                    skus[col] = max(skus[col], 1)
         novos = {}
         for _, desc in prod_ped.get(r.pdv, ()):
             col = coluna_do_produto(desc, r.base) if r.base in ITENS else None
